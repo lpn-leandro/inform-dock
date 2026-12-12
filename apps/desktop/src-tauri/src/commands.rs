@@ -1,5 +1,6 @@
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
+use tauri_plugin_dialog::DialogExt;
 use tracing::error;
 
 use crate::config::{
@@ -144,14 +145,83 @@ pub fn app_quit(app: AppHandle) {
 }
 
 #[tauri::command]
-pub fn storage_load(app: AppHandle) -> Result<db::LoadedSnapshot, String> {
-    db::load(&app).map_err(|err| err.to_string())
+pub async fn storage_load(app: AppHandle) -> Result<db::LoadedSnapshot, String> {
+    tauri::async_runtime::spawn_blocking(move || db::load(&app).map_err(|err| err.to_string()))
+        .await
+        .map_err(|err| err.to_string())?
 }
 
 #[tauri::command]
-pub fn storage_save(app: AppHandle, snapshot: StorageSnapshot) -> Result<(), String> {
-    db::save(&app, &snapshot).map_err(|err| err.to_string())
+pub async fn storage_save(app: AppHandle, snapshot: StorageSnapshot) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        db::save(&app, &snapshot).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
 }
+
+/// Abre o diálogo de salvar e grava um backup JSON das notas e marcadores.
+/// Retorna `None` quando o usuário cancela.
+#[tauri::command]
+pub async fn storage_export(app: AppHandle) -> Result<Option<String>, String> {
+    let dialog_app = app.clone();
+    let selected = tauri::async_runtime::spawn_blocking(move || {
+        dialog_app
+            .dialog()
+            .file()
+            .add_filter("Backup do Info Desk", &["json"])
+            .set_file_name("info-desk-backup.json")
+            .blocking_save_file()
+    })
+    .await
+    .map_err(|err| err.to_string())?;
+
+    let Some(path) = selected else {
+        return Ok(None);
+    };
+    let mut path = path.into_path().map_err(|err| err.to_string())?;
+    if path.extension().is_none() {
+        path.set_extension("json");
+    }
+    let display = path.display().to_string();
+
+    tauri::async_runtime::spawn_blocking(move || {
+        db::export_to(&app, &path).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())??;
+
+    Ok(Some(display))
+}
+
+/// Abre o diálogo de abrir e substitui os dados atuais pelo backup escolhido.
+/// Retorna `None` quando o usuário cancela.
+#[tauri::command]
+pub async fn storage_import(app: AppHandle) -> Result<Option<db::LoadedSnapshot>, String> {
+    let dialog_app = app.clone();
+    let selected = tauri::async_runtime::spawn_blocking(move || {
+        dialog_app
+            .dialog()
+            .file()
+            .add_filter("Backup do Info Desk", &["json"])
+            .blocking_pick_file()
+    })
+    .await
+    .map_err(|err| err.to_string())?;
+
+    let Some(path) = selected else {
+        return Ok(None);
+    };
+    let path = path.into_path().map_err(|err| err.to_string())?;
+
+    tauri::async_runtime::spawn_blocking(move || {
+        db::import_from(&app, &path).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+    .map(Some)
+}
+
 fn persist_config(app: &AppHandle, config: &Config) {
     if let Err(err) = save_config(app, config) {
         error!(error = %err, "falha ao gravar config.json");

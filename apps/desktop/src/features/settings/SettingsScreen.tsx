@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "../../shared/ui/icons";
 import { isMarkerNameTaken } from "../markers/markers.schema";
 import type { Marker } from "../markers/markers.types";
-import type { MarkerMutationResult } from "../notes/useNotesData";
+import type { ImportResult, MarkerMutationResult } from "../notes/useNotesData";
 import type { Settings, Side, Theme } from "./settings.types";
 
 const THEMES: { id: Theme; label: string; hint: string }[] = [
@@ -30,6 +30,8 @@ type SettingsScreenProps = {
   onAddMarker: (name: string, color: string) => MarkerMutationResult;
   onUpdateMarker: (id: string, name: string, color: string) => MarkerMutationResult;
   onRemoveMarker: (id: string) => void;
+  onExportData: () => Promise<string | null>;
+  onImportData: () => Promise<ImportResult | null>;
 };
 
 export function SettingsScreen({
@@ -52,6 +54,8 @@ export function SettingsScreen({
   onAddMarker,
   onUpdateMarker,
   onRemoveMarker,
+  onExportData,
+  onImportData,
 }: SettingsScreenProps) {
   const [settingsTab, setSettingsTab] = useState<"general" | "notes">(initialTab);
   const [newMarkerName, setNewMarkerName] = useState("");
@@ -60,6 +64,9 @@ export function SettingsScreen({
   const [editMarkerName, setEditMarkerName] = useState("");
   const [editMarkerColor, setEditMarkerColor] = useState("#b45a4f");
   const [markerError, setMarkerError] = useState<string | null>(null);
+  const [dataBusy, setDataBusy] = useState(false);
+  const [dataMessage, setDataMessage] = useState<string | null>(null);
+  const [dataError, setDataError] = useState<string | null>(null);
 
   useEffect(() => {
     setSettingsTab(initialTab);
@@ -122,6 +129,44 @@ export function SettingsScreen({
   const handleRemoveMarker = (id: string) => {
     onRemoveMarker(id);
     if (editingMarker === id) cancelEditMarker();
+  };
+
+  const handleExportData = async () => {
+    if (dataBusy) return;
+    setDataBusy(true);
+    setDataMessage(null);
+    setDataError(null);
+    try {
+      const path = await onExportData();
+      if (path) setDataMessage(`Backup salvo em ${path}`);
+    } catch {
+      setDataError("Não foi possível exportar o backup.");
+    } finally {
+      setDataBusy(false);
+    }
+  };
+
+  const handleImportData = async () => {
+    if (dataBusy) return;
+    const confirmed = window.confirm(
+      "Importar um backup substitui todas as notas e marcadores atuais. Continuar?",
+    );
+    if (!confirmed) return;
+    setDataBusy(true);
+    setDataMessage(null);
+    setDataError(null);
+    try {
+      const result = await onImportData();
+      if (result) {
+        setDataMessage(
+          `Backup importado: ${result.notes} nota(s) e ${result.markers} marcador(es).`,
+        );
+      }
+    } catch {
+      setDataError("Não foi possível importar o backup. O arquivo pode estar inválido.");
+    } finally {
+      setDataBusy(false);
+    }
   };
 
   return (
@@ -542,6 +587,30 @@ export function SettingsScreen({
             </span>
             <span className="switch" data-on={settings?.autostart ?? false} />
           </button>
+
+          <h2>Dados</h2>
+          <div className="segmented">
+            <button type="button" disabled={dataBusy} onClick={handleExportData}>
+              Exportar backup
+            </button>
+            <button type="button" disabled={dataBusy} onClick={handleImportData}>
+              Importar backup
+            </button>
+          </div>
+          <p className="note">
+            O backup é um arquivo JSON com todas as notas e marcadores. A importação substitui os
+            dados atuais.
+          </p>
+          {dataMessage && (
+            <p className="note" role="status">
+              {dataMessage}
+            </p>
+          )}
+          {dataError && (
+            <p className="marker-error" role="alert">
+              {dataError}
+            </p>
+          )}
 
           <p className="note">
             As mudanças são aplicadas na hora e salvas no <code>config.json</code>.

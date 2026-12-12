@@ -18,6 +18,8 @@ Antes de abrir um PR:
 
 ```powershell
 npm run check      # typecheck + lint + testes
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 

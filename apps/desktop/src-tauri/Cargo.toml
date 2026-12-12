@@ -2,7 +2,7 @@
 name = "info-desk"
 version = "0.1.0"
 description = "Painel lateral de tarefas"
-authors = ["you"]
+authors = ["Info Desk contributors"]
 edition = "2024"
 
 [lib]
@@ -28,6 +28,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_Graphics_Gdi",
 ] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-dialog = "2"
 
 [dev-dependencies]
 tempfile = "3"

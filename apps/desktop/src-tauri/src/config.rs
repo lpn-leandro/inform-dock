@@ -11,10 +11,11 @@ use crate::error::{AppError, AppResult};
 pub const DEFAULT_OPACITY: f64 = 0.94;
 pub const MIN_OPACITY: f64 = 0.4;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Side {
     Left,
+    #[default]
     Right,
     Top,
     Bottom,
@@ -24,12 +25,6 @@ impl Side {
     /// Painéis em cima/embaixo deslizam na vertical e podem ter largura própria.
     pub fn is_horizontal(self) -> bool {
         matches!(self, Side::Top | Side::Bottom)
-    }
-}
-
-impl Default for Side {
-    fn default() -> Self {
-        Side::Right
     }
 }
 
@@ -61,30 +56,20 @@ impl Default for PanelHeight {
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Align {
+    #[default]
     Top,
     Bottom,
 }
 
-impl Default for Align {
-    fn default() -> Self {
-        Align::Top
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Theme {
+    #[default]
     Editorial,
     Glass,
-}
-
-impl Default for Theme {
-    fn default() -> Self {
-        Theme::Editorial
-    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

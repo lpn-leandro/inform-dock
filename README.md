@@ -12,6 +12,7 @@ Painel lateral de tarefas para Windows, construído com **Tauri v2** (Rust + Web
 - Quando recolhido, a janela é transparente ao mouse: os cliques passam direto para o que estiver atrás.
 - Pode ficar em **qualquer uma das quatro bordas**: esquerda, direita, topo ou base.
 - No topo/base, o painel pode ser **movido** e ter a **largura personalizada**.
+- O app roda em **instância única**: abrir o executável de novo alterna o painel já aberto.
 
 ## Estrutura
 
@@ -98,6 +99,8 @@ npm run typecheck
 npm run lint           # Biome
 npm run test           # Vitest
 npm run check          # typecheck + lint + testes
+cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
+cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
@@ -158,9 +161,13 @@ Na primeira execução com o banco vazio, os dados antigos de `localStorage`
 `localStorage` continua como fallback para desenvolvimento no navegador. Notas arquivadas
 guardam a flag `archived` e não entram no progresso.
 
+O schema tem versão (`PRAGMA user_version`). Antes de aplicar uma migração, o app copia o
+banco para `info-desk.backup-v<versão>-<timestamp>.sqlite` na mesma pasta. Em
+**Ajustes → Geral → Dados** é possível **exportar** um backup JSON e **importar** em outro
+computador; a importação substitui as notas e marcadores atuais após confirmação.
+
 Os dados são validados por schemas (zod) na leitura: registros inválidos são descartados
-sem apagar a lista inteira. Faça backup do arquivo SQLite antes de reinstalar ou limpar o
-perfil do Windows.
+sem apagar a lista inteira.
 
 ## Limitações conhecidas (v1)
 

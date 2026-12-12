@@ -91,6 +91,8 @@ export default function App() {
             onAddMarker={notes.addMarker}
             onUpdateMarker={notes.updateMarker}
             onRemoveMarker={notes.removeMarker}
+            onExportData={notes.exportData}
+            onImportData={notes.importData}
           />
         )}
       </section>

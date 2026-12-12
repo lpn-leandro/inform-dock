@@ -114,6 +114,35 @@ export async function loadSnapshot(): Promise<StorageSnapshot> {
   return loadLocalSnapshot();
 }
 
+/** Exporta um backup JSON pelo diálogo nativo. Retorna o caminho salvo ou `null` se cancelado. */
+export async function exportSnapshot(): Promise<string | null> {
+  if (!isTauriRuntime()) {
+    throw new Error("Exportação disponível apenas no aplicativo desktop.");
+  }
+  return invoke<string | null>("storage_export");
+}
+
+/** Importa um backup JSON pelo diálogo nativo. Retorna `null` se o usuário cancelar. */
+export async function importSnapshot(): Promise<StorageSnapshot | null> {
+  if (!isTauriRuntime()) {
+    throw new Error("Importação disponível apenas no aplicativo desktop.");
+  }
+
+  const raw = await invoke<RawSnapshot | null>("storage_import");
+  if (raw === null) return null;
+
+  const notes = normalizeNotes(raw.notes ?? []);
+  const markers = normalizeMarkers(raw.markers ?? []);
+  return {
+    notes: cleanReferences(notes.tasks, markers.markers),
+    markers: markers.markers,
+    initialized: raw.initialized ?? true,
+    legacy: false,
+    source: "sqlite",
+    discarded: notes.discarded + markers.discarded,
+  };
+}
+
 export async function saveSnapshot(notes: Task[], markers: Marker[]): Promise<void> {
   if (isTauriRuntime()) {
     await invoke("storage_save", { snapshot: { notes, markers } });

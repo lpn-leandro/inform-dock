@@ -51,10 +51,19 @@ pub fn run() {
     init_logging();
 
     tauri::Builder::default()
+        // Deve ser o primeiro plugin: a segunda instância apenas reabre o painel.
+        .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
+            if let Some(panel) = app.try_state::<Panel>() {
+                toggle(app, panel.inner());
+            } else if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+            }
+        }))
         .plugin(tauri_plugin_autostart::init(
             tauri_plugin_autostart::MacosLauncher::LaunchAgent,
             None,
         ))
+        .plugin(tauri_plugin_dialog::init())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -78,7 +87,9 @@ pub fn run() {
             commands::set_autostart,
             commands::app_quit,
             commands::storage_load,
-            commands::storage_save
+            commands::storage_save,
+            commands::storage_export,
+            commands::storage_import
         ])
         .setup(|app| {
             let handle = app.handle().clone();

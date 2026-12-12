@@ -65,10 +65,15 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
    na primeira gravação.
 3. Toda alteração atualiza o estado React e, após 250 ms, grava o snapshot completo.
 4. Registros inválidos são descartados por schema (zod) sem derrubar a lista inteira.
+5. **Ajustes → Geral → Dados** exporta/importa um backup JSON pelo diálogo nativo. A
+   importação substitui o snapshot inteiro em uma transação.
 
 ### Persistência
 
 - Desktop: `%APPDATA%\com.panic.infodesk\info-desk.sqlite`.
+- Schema versionado com `PRAGMA user_version`; migrações rodam em ordem e copiam o banco
+  para `info-desk.backup-v<versão>-<timestamp>.sqlite` antes de evoluir.
+- Leitura e gravação usam `spawn_blocking` e `busy_timeout` para não travar a interface.
 - Desenvolvimento web/navegador: `localStorage` (`infodesk.tasks.v1`,
   `infodesk.markers.v1`, `infodesk.storage.initialized.v1`).
 - Configurações da janela: `%APPDATA%\com.panic.infodesk\config.json`, com escrita
@@ -76,19 +81,25 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 
 ## Backend Rust
 
-- `commands.rs`: única camada exposta ao frontend via `invoke`.
+- `commands.rs`: única camada exposta ao frontend via `invoke`, incluindo exportação e
+  importação de backup com diálogo nativo.
 - `panel.rs`: estado do painel, hover, atalho global, animação de fechamento e polling.
 - `platform.rs`: cursor, monitores, área útil e posicionamento (Win32 + APIs Tauri).
 - `settings.rs`: monta o snapshot de configurações lido pela UI.
 - `config.rs`: modelo versionável do `config.json`, valores padrão e escrita atômica.
-- `db.rs`: schema SQLite, leitura e gravação transacional do snapshot.
+- `db.rs`: schema versionado do SQLite, migrações com backup, leitura, gravação
+  transacional e saneamento de backups importados.
 - `error.rs`: erro tipado (`thiserror`) serializável para o frontend.
+
+O app usa `tauri-plugin-single-instance`: abrir o executável de novo alterna o painel da
+instância existente e encerra o segundo processo.
 
 ## Decisões
 
 - [ADR 0001 — Armazenamento local-first](adr/0001-local-first-storage.md)
 - [ADR 0002 — Frontend por features](adr/0002-feature-sliced-frontend.md)
 - [ADR 0003 — Janela única com hover e atalho](adr/0003-single-window-panel.md)
+- [ADR 0004 — Instância única, migrações e backup](adr/0004-single-instance-and-backup.md)
 
 ## Limites conhecidos
 

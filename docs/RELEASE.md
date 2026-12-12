@@ -21,14 +21,18 @@ Artefatos em `apps/desktop/src-tauri/target/release/bundle`:
 ## Checklist
 
 - [ ] `npm run check` verde
+- [ ] `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check` verde
+- [ ] `cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings` verde
 - [ ] `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` verde
 - [ ] Testar abertura por hover nas quatro bordas
 - [ ] Testar `Ctrl+Space`, Esc e auto-close
+- [ ] Testar abertura de uma segunda instância
 - [ ] Testar temas editorial e vidro, opacidade e autostart
 - [ ] Criar/editar/excluir marcador e nota
 - [ ] Arquivar/desarquivar individual e em massa
+- [ ] Exportar um backup JSON, limpar os dados e importar de volta
 - [ ] Confirmar que os dados sobrevivem a reiniciar o app
-- [ ] Atualizar `CHANGELOG.md` e a versão em `package.json`/`tauri.conf.json`
+- [ ] Atualizar `CHANGELOG.md` e a versão em `package.json`, `Cargo.toml` e `tauri.conf.json`
 
 ## Pendências externas
 

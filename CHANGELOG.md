@@ -12,9 +12,14 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Tooling de qualidade: Biome, Vitest, Testing Library, cobertura e zod.
 - Camada de domínio com schemas validados e migração de dados legados.
 - Persistência em SQLite com fallback para `localStorage`.
+- Instância única: abrir o app de novo alterna o painel existente.
+- Migrações versionadas do SQLite (`PRAGMA user_version`) com backup automático antes de
+  evoluir o schema.
+- Exportação e importação de backup JSON em **Ajustes → Geral → Dados**.
 - `ErrorBoundary` na interface e logs estruturados no Rust.
 - Documentação de arquitetura, ADRs, contribuição, segurança e release.
-- CI no GitHub Actions para frontend e testes Rust.
+- CI no GitHub Actions para frontend e testes Rust, incluindo `cargo fmt` e `clippy`.
+- Testes de `useNotesData`, `usePanel`, `SettingsScreen` e do repositório de snapshot.
 
 ### Alterado
 
@@ -26,6 +31,9 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   `config`, `db`, `error`).
 - `config.json` agora é gravado de forma atômica; arquivos inválidos são preservados
   como backup.
+- Leitura/gravação do SQLite roda fora da thread da interface (`spawn_blocking`) e com
+  `busy_timeout`.
+- Metadados Rust atualizados (autor padrão) e o reexport legado `src/types.ts` removido.
 
 ### Removido
 

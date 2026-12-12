@@ -186,10 +186,10 @@ pub fn collapse(app: &AppHandle, panel: &Panel) {
     let open = panel.open.clone();
     std::thread::spawn(move || {
         std::thread::sleep(CLOSE_ANIMATION);
-        if !open.load(Ordering::Relaxed) {
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.set_ignore_cursor_events(true);
-            }
+        if !open.load(Ordering::Relaxed)
+            && let Some(window) = app.get_webview_window("main")
+        {
+            let _ = window.set_ignore_cursor_events(true);
         }
     });
 }

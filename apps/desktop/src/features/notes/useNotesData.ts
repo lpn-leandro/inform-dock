@@ -1,12 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { logger } from "../../shared/lib/logger";
-import { loadSnapshot, saveSnapshot } from "../../shared/storage/snapshot.repository";
+import {
+  exportSnapshot,
+  importSnapshot,
+  loadSnapshot,
+  saveSnapshot,
+} from "../../shared/storage/snapshot.repository";
 import { isMarkerNameTaken, markerSchema } from "../markers/markers.schema";
 import type { Marker } from "../markers/markers.types";
 import { seedNotes } from "./notes.seed";
 import type { Task } from "./notes.types";
 
 export type MarkerMutationResult = { ok: true; marker: Marker } | { ok: false; error: string };
+export type ImportResult = { notes: number; markers: number };
 
 const SAVE_DEBOUNCE_MS = 250;
 
@@ -134,6 +140,22 @@ export function useNotesData() {
     );
   }, []);
 
+  const exportData = useCallback(async (): Promise<string | null> => {
+    return exportSnapshot();
+  }, []);
+
+  const importData = useCallback(async (): Promise<ImportResult | null> => {
+    const snapshot = await importSnapshot();
+    if (snapshot === null) return null;
+    setTasks(snapshot.notes);
+    setMarkers(snapshot.markers);
+    setStorageError(null);
+    if (snapshot.discarded > 0) {
+      logger.warn(`${snapshot.discarded} registro(s) inválido(s) descartado(s) no backup.`);
+    }
+    return { notes: snapshot.notes.length, markers: snapshot.markers.length };
+  }, []);
+
   const markersById = useMemo(
     () => new Map(markers.map((marker) => [marker.id, marker])),
     [markers],
@@ -155,5 +177,7 @@ export function useNotesData() {
     addMarker,
     updateMarker,
     removeMarker,
+    exportData,
+    importData,
   };
 }
