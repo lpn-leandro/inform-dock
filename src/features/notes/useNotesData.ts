@@ -1,0 +1,159 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { logger } from "../../shared/lib/logger";
+import { loadSnapshot, saveSnapshot } from "../../shared/storage/snapshot.repository";
+import { isMarkerNameTaken, markerSchema } from "../markers/markers.schema";
+import type { Marker } from "../markers/markers.types";
+import { seedNotes } from "./notes.seed";
+import type { Task } from "./notes.types";
+
+export type MarkerMutationResult = { ok: true; marker: Marker } | { ok: false; error: string };
+
+const SAVE_DEBOUNCE_MS = 250;
+
+export function useNotesData() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [markers, setMarkers] = useState<Marker[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [storageError, setStorageError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    loadSnapshot()
+      .then((snapshot) => {
+        if (cancelled) return;
+        const nextNotes = !snapshot.initialized && !snapshot.legacy ? seedNotes() : snapshot.notes;
+        setTasks(nextNotes);
+        setMarkers(snapshot.markers);
+        setHydrated(true);
+        if (snapshot.discarded > 0) {
+          logger.warn(`${snapshot.discarded} registro(s) inválido(s) descartado(s).`);
+        }
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+        logger.error("Falha ao carregar notas.", error);
+        setStorageError("Não foi possível carregar as notas. Usando dados iniciais.");
+        setTasks(seedNotes());
+        setMarkers([]);
+        setHydrated(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    const timer = window.setTimeout(() => {
+      saveSnapshot(tasks, markers)
+        .then(() => setStorageError(null))
+        .catch((error: unknown) => {
+          logger.error("Falha ao salvar notas.", error);
+          setStorageError("Não foi possível salvar as notas. Verifique o armazenamento.");
+        });
+    }, SAVE_DEBOUNCE_MS);
+
+    return () => window.clearTimeout(timer);
+  }, [tasks, markers, hydrated]);
+
+  const addNote = useCallback((title: string) => {
+    const trimmed = title.trim();
+    if (!trimmed) return;
+    setTasks((current) => [
+      { id: crypto.randomUUID(), title: trimmed, done: false, createdAt: Date.now() },
+      ...current,
+    ]);
+  }, []);
+
+  const toggleNote = useCallback((id: string) => {
+    setTasks((current) =>
+      current.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
+    );
+  }, []);
+
+  const removeNotes = useCallback((ids: Set<string>) => {
+    setTasks((current) => current.filter((task) => !ids.has(task.id)));
+  }, []);
+
+  const setDone = useCallback((ids: Set<string>, done: boolean) => {
+    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, done } : task)));
+  }, []);
+
+  const setArchived = useCallback((ids: Set<string>, archived: boolean) => {
+    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, archived } : task)));
+  }, []);
+
+  const toggleArchive = useCallback((id: string) => {
+    setTasks((current) =>
+      current.map((task) => (task.id === id ? { ...task, archived: !task.archived } : task)),
+    );
+  }, []);
+
+  const assignMarker = useCallback((ids: Set<string>, markerId: string | null) => {
+    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, markerId } : task)));
+  }, []);
+
+  const addMarker = useCallback(
+    (name: string, color: string): MarkerMutationResult => {
+      const parsed = markerSchema.safeParse({ id: crypto.randomUUID(), name, color });
+      if (!parsed.success) {
+        return { ok: false, error: "Informe um nome e uma cor hexadecimal válida." };
+      }
+      if (isMarkerNameTaken(markers, parsed.data.name)) {
+        return { ok: false, error: "Já existe um marcador com esse nome." };
+      }
+      setMarkers((current) => [...current, parsed.data]);
+      return { ok: true, marker: parsed.data };
+    },
+    [markers],
+  );
+
+  const updateMarker = useCallback(
+    (id: string, name: string, color: string): MarkerMutationResult => {
+      const parsed = markerSchema.safeParse({ id, name, color });
+      if (!parsed.success) {
+        return { ok: false, error: "Informe um nome e uma cor hexadecimal válida." };
+      }
+      if (isMarkerNameTaken(markers, parsed.data.name, id)) {
+        return { ok: false, error: "Já existe um marcador com esse nome." };
+      }
+      setMarkers((current) =>
+        current.map((marker) => (marker.id === id ? { ...marker, ...parsed.data } : marker)),
+      );
+      return { ok: true, marker: parsed.data };
+    },
+    [markers],
+  );
+
+  const removeMarker = useCallback((id: string) => {
+    setMarkers((current) => current.filter((marker) => marker.id !== id));
+    setTasks((current) =>
+      current.map((task) => (task.markerId === id ? { ...task, markerId: null } : task)),
+    );
+  }, []);
+
+  const markersById = useMemo(
+    () => new Map(markers.map((marker) => [marker.id, marker])),
+    [markers],
+  );
+
+  return {
+    tasks,
+    markers,
+    markersById,
+    hydrated,
+    storageError,
+    addNote,
+    toggleNote,
+    removeNotes,
+    setDone,
+    setArchived,
+    toggleArchive,
+    assignMarker,
+    addMarker,
+    updateMarker,
+    removeMarker,
+  };
+}

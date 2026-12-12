@@ -1,0 +1,15 @@
+:root {
+  --display: "ABC Diatype Plus", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --mono: "DM Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
+  --accent: #f2f2f0;
+  --ink: #f2f2f0;
+  --muted: rgba(242, 242, 240, 0.48);
+  --line: rgba(242, 242, 240, 0.16);
+  --line-strong: rgba(242, 242, 240, 0.34);
+  --panel-rgb: 10, 10, 11;
+  --panel-alpha: 0.94;
+  font-family: var(--mono);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}

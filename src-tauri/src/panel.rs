@@ -1,0 +1,278 @@
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
+use std::time::{Duration, Instant};
+
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
+
+use crate::config::{Align, Config, MonitorChoice, PanelHeight, Side};
+use crate::platform::{
+    PlaceTarget, WorkArea, apply_placement, cursor_position, foreground_window, layout,
+    restore_foreground,
+};
+
+/// Espessura do painel (largura no modo lateral, altura no modo topo/base), em pixels lógicos.
+pub const PANEL_WIDTH: f64 = 380.0;
+/// Faixa (na borda da tela) que dispara a abertura no hover.
+const HOT_STRIP: f64 = 8.0;
+/// Altura mínima do painel quando customizada.
+pub const MIN_HEIGHT: f64 = 220.0;
+/// Largura mínima do painel quando está no topo/base.
+pub const MIN_WIDTH: f64 = 320.0;
+const POLL_INTERVAL: Duration = Duration::from_millis(35);
+const COLLAPSE_DELAY: Duration = Duration::from_millis(600);
+const CLOSE_ANIMATION: Duration = Duration::from_millis(320);
+const RESYNC_INTERVAL: Duration = Duration::from_secs(3);
+
+#[derive(Clone)]
+pub struct Panel {
+    open: Arc<AtomicBool>,
+    /// Aberto pelo atalho: não fecha sozinho quando o mouse sai.
+    pinned: Arc<AtomicBool>,
+    /// Janela que tinha o foco antes de abrirmos o painel.
+    previous: Arc<Mutex<isize>>,
+    pub config: Arc<Mutex<Config>>,
+}
+
+impl Panel {
+    pub fn new(config: Config) -> Self {
+        Self {
+            open: Arc::new(AtomicBool::new(false)),
+            pinned: Arc::new(AtomicBool::new(false)),
+            previous: Arc::new(Mutex::new(0)),
+            config: Arc::new(Mutex::new(config)),
+        }
+    }
+
+    pub fn is_open(&self) -> bool {
+        self.open.load(Ordering::Relaxed)
+    }
+
+    pub fn is_pinned(&self) -> bool {
+        self.pinned.load(Ordering::Relaxed)
+    }
+
+    pub fn side(&self) -> Side {
+        self.config.lock().unwrap().side
+    }
+
+    pub fn monitor(&self) -> MonitorChoice {
+        self.config.lock().unwrap().monitor.clone()
+    }
+
+    pub fn config(&self) -> Config {
+        self.config.lock().unwrap().clone()
+    }
+}
+
+#[derive(Clone, Serialize)]
+pub struct PanelState {
+    pub open: bool,
+    pub side: Side,
+}
+
+/// (x, y, largura, altura, faixa sensível)
+pub fn geometry(area: WorkArea, scale: f64, config: &Config) -> (i32, i32, u32, u32, i32) {
+    let thickness = ((PANEL_WIDTH * scale).round() as i32).max(160);
+    let min_h = ((MIN_HEIGHT * scale).round() as i32).max(120);
+    let hot = ((HOT_STRIP * scale).round() as i32).max(2);
+
+    if config.side.is_horizontal() {
+        let area_w = (area.right - area.left).max(320);
+        let area_h = (area.bottom - area.top).max(240);
+        let min_w = ((MIN_WIDTH * scale).round() as i32).clamp(200, area_w);
+
+        let w = match &config.width {
+            PanelHeight::Pixels(pixels) => {
+                ((pixels.max(MIN_WIDTH) * scale).round() as i32).clamp(min_w, area_w)
+            }
+            PanelHeight::Named(_) => area_w,
+        };
+        let h = match &config.height {
+            PanelHeight::Pixels(pixels) => {
+                ((pixels.max(MIN_HEIGHT) * scale).round() as i32).clamp(min_h, area_h)
+            }
+            PanelHeight::Named(_) => thickness.min(area_h),
+        };
+
+        let max_offset = (area_w - w).max(0);
+        let offset = ((config.offset.max(0.0) * scale).round() as i32).clamp(0, max_offset);
+        let x = area.left + offset;
+        let y = match config.side {
+            Side::Bottom => area.bottom - h,
+            _ => area.top,
+        };
+        return (x, y, w as u32, h as u32, hot);
+    }
+
+    let full = (area.bottom - area.top).max(240);
+    let h = match &config.height {
+        PanelHeight::Pixels(pixels) => {
+            ((pixels.max(MIN_HEIGHT) * scale).round() as i32).clamp(min_h, full)
+        }
+        PanelHeight::Named(_) => full,
+    };
+    let y = match config.align {
+        Align::Bottom => area.bottom - h,
+        Align::Top => area.top,
+    };
+    let x = match config.side {
+        Side::Right => area.right - thickness,
+        _ => area.left,
+    };
+    (x, y, thickness as u32, h as u32, hot)
+}
+
+pub fn place(window: &WebviewWindow, area: WorkArea, scale: f64, config: &Config) {
+    let (x, y, w, h, _) = geometry(area, scale, config);
+    apply_placement(PlaceTarget {
+        window,
+        position: (x, y),
+        size: (w, h),
+    });
+}
+
+pub fn emit_state(app: &AppHandle, panel: &Panel, open: bool) {
+    let _ = app.emit(
+        "panel:state",
+        PanelState {
+            open,
+            side: panel.side(),
+        },
+    );
+}
+
+fn expand(
+    app: &AppHandle,
+    window: &WebviewWindow,
+    area: WorkArea,
+    scale: f64,
+    focus: bool,
+    pinned: bool,
+    panel: &Panel,
+) {
+    panel.open.store(true, Ordering::Relaxed);
+    panel.pinned.store(pinned, Ordering::Relaxed);
+    let config = panel.config();
+    let _ = window.set_ignore_cursor_events(false);
+    place(window, area, scale, &config);
+    let _ = window.set_always_on_top(true);
+    emit_state(app, panel, true);
+
+    if focus {
+        let previous = foreground_window();
+        *panel.previous.lock().unwrap() = previous;
+        let _ = window.set_focus();
+    }
+}
+
+pub fn collapse(app: &AppHandle, panel: &Panel) {
+    if !panel.open.swap(false, Ordering::Relaxed) {
+        return;
+    }
+    panel.pinned.store(false, Ordering::Relaxed);
+    emit_state(app, panel, false);
+
+    // Devolve o foco para a janela que estava ativa antes de abrirmos.
+    let previous = std::mem::replace(&mut *panel.previous.lock().unwrap(), 0);
+    if previous != 0 {
+        restore_foreground(previous);
+    }
+
+    // Só devolve o "clique através" depois da animação, e se continuar fechado.
+    let app = app.clone();
+    let open = panel.open.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(CLOSE_ANIMATION);
+        if !open.load(Ordering::Relaxed) {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.set_ignore_cursor_events(true);
+            }
+        }
+    });
+}
+
+pub fn toggle(app: &AppHandle, panel: &Panel) {
+    if panel.is_open() {
+        collapse(app, panel);
+        return;
+    }
+    let Some(window) = app.get_webview_window("main") else {
+        return;
+    };
+    let (area, scale) = layout(app, &panel.monitor());
+    expand(app, &window, area, scale, true, true, panel);
+}
+
+pub fn spawn_poller(app: AppHandle, panel: Panel) {
+    std::thread::spawn(move || {
+        let mut left_at: Option<Instant> = None;
+        let mut last_sync = Instant::now() - RESYNC_INTERVAL;
+
+        loop {
+            std::thread::sleep(POLL_INTERVAL);
+
+            let Some(window) = app.get_webview_window("main") else {
+                continue;
+            };
+            let config = panel.config();
+            let (area, scale) = layout(&app, &config.monitor);
+            let (px, py, pw, ph, hot) = geometry(area, scale, &config);
+            let pw = pw as i32;
+            let ph = ph as i32;
+            let side = config.side;
+
+            if !panel.is_open() {
+                if last_sync.elapsed() >= RESYNC_INTERVAL {
+                    place(&window, area, scale, &config);
+                    last_sync = Instant::now();
+                }
+
+                let Some((cx, cy)) = cursor_position() else {
+                    continue;
+                };
+                let on_strip = match side {
+                    Side::Right => {
+                        cy >= py && cy <= py + ph && cx >= px + pw - hot && cx <= px + pw + 1
+                    }
+                    Side::Left => cy >= py && cy <= py + ph && cx <= px + hot && cx >= px - 1,
+                    Side::Top => cx >= px && cx <= px + pw && cy >= py - 1 && cy <= py + hot,
+                    Side::Bottom => {
+                        cx >= px && cx <= px + pw && cy >= py + ph - hot && cy <= py + ph + 1
+                    }
+                };
+                if on_strip {
+                    last_sync = Instant::now() - RESYNC_INTERVAL;
+                    expand(&app, &window, area, scale, false, false, &panel);
+                }
+            } else if panel.is_pinned() {
+                // Fixado pelo atalho: permanece aberto até novo Ctrl+Space / Esc.
+                left_at = None;
+            } else {
+                let Some((cx, cy)) = cursor_position() else {
+                    continue;
+                };
+                let inside = match (window.outer_position(), window.outer_size()) {
+                    (Ok(pos), Ok(size)) => {
+                        let right = pos.x + size.width as i32;
+                        let bottom = pos.y + size.height as i32;
+                        cx >= pos.x && cx < right && cy >= pos.y && cy < bottom
+                    }
+                    _ => true,
+                };
+
+                if inside {
+                    left_at = None;
+                } else {
+                    let started = *left_at.get_or_insert_with(Instant::now);
+                    if started.elapsed() >= COLLAPSE_DELAY {
+                        left_at = None;
+                        collapse(&app, &panel);
+                    }
+                }
+            }
+        }
+    });
+}

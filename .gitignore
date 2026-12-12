@@ -10,7 +10,12 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+coverage
 *.local
+
+# Rust / Tauri
+src-tauri/target
+src-tauri/gen
 
 # Editor directories and files
 .vscode/*
@@ -22,3 +27,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos e assinatura de código
+.env
+.env.*
+*.pem
+*.pfx
+*.p12
+*.key
+*.cer
+*.crt
+src-tauri/keys

@@ -1,0 +1,1063 @@
+/* ---------------------------------------------------------------------------
+   TEMA DE VIDRO
+   Reaproveita a base estrutural e sobrescreve a linguagem editorial.
+--------------------------------------------------------------------------- */
+
+.shell[data-theme="glass"] {
+  --ink: #f5f5f0;
+  --accent: #f5f5f0;
+  --muted: rgba(245, 245, 240, 0.55);
+  --line: rgba(255, 255, 255, 0.18);
+  --line-strong: rgba(255, 255, 255, 0.3);
+  --panel-rgb: 13, 13, 15;
+  font-family: var(--display);
+  color: var(--ink);
+}
+
+/* painel */
+
+.shell[data-theme="glass"] .panel {
+  border-left: 1px solid var(--line);
+  border-radius: 18px 0 0 18px;
+  backdrop-filter: blur(40px) saturate(115%);
+  -webkit-backdrop-filter: blur(40px) saturate(115%);
+  box-shadow:
+    -14px 0 42px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.shell[data-theme="glass"][data-side="left"] .panel {
+  border-left: 0;
+  border-right: 1px solid var(--line);
+  border-radius: 0 18px 18px 0;
+  box-shadow:
+    14px 0 42px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.shell[data-theme="glass"][data-side="top"] .panel {
+  border-left: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0 0 18px 18px;
+  box-shadow:
+    0 14px 42px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.shell[data-theme="glass"][data-side="bottom"] .panel {
+  border-left: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  box-shadow:
+    0 -14px 42px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* alça */
+
+.shell[data-theme="glass"] .handle {
+  width: 8px;
+  height: 64px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-right: 0;
+  border-radius: 9px 0 0 9px;
+  animation: breathe-y 3.6s ease-in-out infinite;
+}
+
+.shell[data-theme="glass"][data-side="left"] .handle {
+  border-right: 1px solid rgba(255, 255, 255, 0.3);
+  border-left: 0;
+  border-radius: 0 9px 9px 0;
+}
+
+.shell[data-theme="glass"][data-side="top"] .handle {
+  width: 108px;
+  height: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-top: 0;
+  border-radius: 0 0 9px 9px;
+  animation: breathe-x 3.6s ease-in-out infinite;
+}
+
+.shell[data-theme="glass"][data-side="bottom"] .handle {
+  width: 108px;
+  height: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  animation: breathe-x 3.6s ease-in-out infinite;
+}
+
+/* topo */
+
+.shell[data-theme="glass"] .topbar {
+  padding: 18px 14px 12px 18px;
+  border-bottom: 0;
+}
+
+.shell[data-theme="glass"] .brand {
+  gap: 11px;
+}
+
+.shell[data-theme="glass"] .brand-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(255, 255, 255, 0.35);
+}
+
+.shell[data-theme="glass"] .brand h1 {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.1px;
+}
+
+.shell[data-theme="glass"] .tm {
+  font-family: var(--display);
+  font-size: 9px;
+}
+
+.shell[data-theme="glass"] .brand p {
+  font-family: var(--display);
+  font-size: 10.5px;
+  letter-spacing: 0.7px;
+}
+
+.shell[data-theme="glass"] .icon-button {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.shell[data-theme="glass"] .icon-button:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+/* progresso */
+
+.shell[data-theme="glass"] .progress {
+  height: 2px;
+  margin: 0 18px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.shell[data-theme="glass"] .progress span {
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.shell[data-theme="glass"][data-side="top"] .progress,
+.shell[data-theme="glass"][data-side="bottom"] .progress {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+/* abas de módulos */
+
+.shell[data-theme="glass"] .tabs {
+  gap: 3px;
+  margin: 12px 14px 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+}
+
+.shell[data-theme="glass"] .tab {
+  flex: 1;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  text-align: center;
+}
+
+.shell[data-theme="glass"] .tab[data-active="true"] {
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.shell[data-theme="glass"] .tab[data-active="true"]::after {
+  display: none;
+}
+
+.shell[data-theme="glass"] .tab:disabled {
+  opacity: 0.3;
+}
+
+.shell[data-theme="glass"][data-side="top"] .tabs,
+.shell[data-theme="glass"][data-side="bottom"] .tabs {
+  width: min(1080px, calc(100% - 32px));
+  margin: 12px auto 0;
+}
+
+.shell[data-theme="glass"][data-side="top"] .settings-tabs,
+.shell[data-theme="glass"][data-side="bottom"] .settings-tabs {
+  width: min(640px, calc(100% - 32px));
+  margin: 12px auto 0;
+}
+
+/* compositor */
+
+.shell[data-theme="glass"] .composer {
+  gap: 6px;
+  margin: 14px 14px 10px;
+  padding: 2px 4px 2px 12px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  border-radius: 12px;
+}
+
+.shell[data-theme="glass"] .composer:focus-within {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.shell[data-theme="glass"] .composer input {
+  padding: 10px 0;
+  font-family: var(--display);
+  font-size: 13px;
+}
+
+.shell[data-theme="glass"] .composer input::placeholder {
+  color: rgba(255, 255, 255, 0.52);
+}
+
+.shell[data-theme="glass"] .add-button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #0b0b10;
+}
+
+.shell[data-theme="glass"] .add-button:disabled {
+  opacity: 0.25;
+}
+
+.shell[data-theme="glass"][data-side="top"] .composer,
+.shell[data-theme="glass"][data-side="bottom"] .composer {
+  width: min(1080px, calc(100% - 32px));
+  margin: 14px auto 10px;
+}
+
+/* filtros */
+
+.shell[data-theme="glass"] .filters {
+  gap: 4px;
+  padding: 0 14px 6px;
+}
+
+.shell[data-theme="glass"] .chip {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-family: var(--display);
+  font-size: 11.5px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+  box-shadow: none;
+}
+
+.shell[data-theme="glass"] .chip:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.shell[data-theme="glass"] .chip[data-active="true"] {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.34);
+}
+
+.shell[data-theme="glass"] .stats {
+  font-family: var(--display);
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"][data-side="top"] .filters,
+.shell[data-theme="glass"][data-side="bottom"] .filters {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 0 0 10px;
+}
+
+/* lista */
+
+.shell[data-theme="glass"] .list {
+  padding: 8px 10px 12px;
+  gap: 7px;
+  background:
+    radial-gradient(80% 26% at 88% 0%, rgba(255, 255, 255, 0.07), transparent 70%),
+    radial-gradient(70% 24% at 6% 100%, rgba(0, 0, 0, 0.08), transparent 70%);
+  background-repeat: no-repeat;
+}
+
+.shell[data-theme="glass"] .list::-webkit-scrollbar,
+.shell[data-theme="glass"] .settings::-webkit-scrollbar {
+  width: 8px;
+}
+
+.shell[data-theme="glass"] .list::-webkit-scrollbar-thumb,
+.shell[data-theme="glass"] .settings::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.shell[data-theme="glass"] .task {
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 17px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.095);
+  backdrop-filter: blur(20px) saturate(150%);
+  -webkit-backdrop-filter: blur(20px) saturate(150%);
+  box-shadow:
+    0 6px 16px rgba(0, 0, 0, 0.24),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.16);
+}
+
+.shell[data-theme="glass"] .task:hover {
+  background: rgba(255, 255, 255, 0.13);
+  border-color: rgba(255, 255, 255, 0.26);
+  box-shadow:
+    0 8px 20px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.18);
+}
+
+.shell[data-theme="glass"] .task[data-done="true"] {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.shell[data-theme="glass"] .task[data-selected="true"] {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.shell[data-theme="glass"] .task[data-selected="true"]:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.shell[data-theme="glass"] .task[data-done="true"] .task-title {
+  color: rgba(245, 245, 240, 0.46);
+  text-decoration-color: rgba(255, 255, 255, 0.24);
+}
+
+.shell[data-theme="glass"] .task-index {
+  display: none;
+}
+
+.shell[data-theme="glass"] .select-box {
+  width: 17px;
+  height: 17px;
+  border-radius: 6px;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+  color: #0b0b10;
+}
+
+.shell[data-theme="glass"] .select-box[data-checked="true"] {
+  border-color: transparent;
+  background: var(--accent);
+}
+
+.shell[data-theme="glass"] .done-button {
+  width: 21px;
+  height: 21px;
+  border: 0;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.55);
+  opacity: 1;
+}
+
+.shell[data-theme="glass"] .done-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.shell[data-theme="glass"] .done-button[data-done="true"] {
+  color: var(--accent);
+}
+
+.shell[data-theme="glass"] .task-actions {
+  gap: 4px;
+}
+
+.shell[data-theme="glass"] .archive-button {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+.shell[data-theme="glass"] .archive-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.shell[data-theme="glass"] .task[data-archived="true"] .task-title {
+  color: rgba(255, 255, 255, 0.58);
+}
+
+.shell[data-theme="glass"] .tag-button {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  opacity: 0.55;
+}
+
+.shell[data-theme="glass"] .task:hover .tag-button,
+.shell[data-theme="glass"] .task:focus-within .tag-button {
+  opacity: 1;
+}
+
+.shell[data-theme="glass"] .tag-button:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.shell[data-theme="glass"] .task-title {
+  font-family: var(--display);
+  font-size: 13px;
+  line-height: 1.35;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .marker-chip {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--display);
+  font-size: 10px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .marker-chip:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* filtros e ações em massa */
+
+.shell[data-theme="glass"] .filter-toggle {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  color: var(--muted);
+}
+
+.shell[data-theme="glass"] .filter-toggle:hover {
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+}
+
+.shell[data-theme="glass"] .filter-toggle[data-open="true"] {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--ink);
+}
+
+.shell[data-theme="glass"] .filter-bar {
+  gap: 8px;
+  padding: 0 14px 10px;
+}
+
+.shell[data-theme="glass"] .filter-select {
+  padding: 0 10px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.shell[data-theme="glass"] .filter-select::after {
+  right: 12px;
+  bottom: 12px;
+}
+
+.shell[data-theme="glass"] .filter-select select {
+  padding: 8px 18px 8px 0;
+  font-family: var(--display);
+  font-size: 11.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .filter-select select option {
+  background: #17171c;
+  color: #f5f5f0;
+}
+
+.shell[data-theme="glass"] .filter-dot {
+  border-radius: 50%;
+}
+
+.shell[data-theme="glass"] .bulk-bar {
+  margin: 0 14px 8px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.shell[data-theme="glass"] .bulk-master {
+  width: 17px;
+  height: 17px;
+  border-radius: 6px;
+  border-color: rgba(255, 255, 255, 0.32);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.shell[data-theme="glass"] .bulk-master[data-checked="true"] {
+  border-color: transparent;
+  background: var(--accent);
+}
+
+.shell[data-theme="glass"] .bulk-count,
+.shell[data-theme="glass"] .bulk-action {
+  font-family: var(--display);
+  font-size: 11px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .bulk-action:hover {
+  border-bottom-color: transparent;
+  color: #ffffff;
+}
+
+.shell[data-theme="glass"] .bulk-danger[data-confirm="true"] {
+  border-radius: 6px;
+  background: var(--accent);
+  color: #0b0b10;
+}
+
+.shell[data-theme="glass"] .bulk-clear {
+  border-radius: 6px;
+}
+
+.shell[data-theme="glass"][data-side="top"] .filter-bar,
+.shell[data-theme="glass"][data-side="bottom"] .filter-bar {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 0 0 10px;
+}
+
+.shell[data-theme="glass"][data-side="top"] .bulk-bar,
+.shell[data-theme="glass"][data-side="bottom"] .bulk-bar {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto 8px;
+}
+
+.shell[data-theme="glass"] .remove {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+}
+
+.shell[data-theme="glass"] .remove:hover {
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+}
+
+.shell[data-theme="glass"][data-side="top"] .task,
+.shell[data-theme="glass"][data-side="bottom"] .task {
+  margin: 0;
+  padding: 11px 12px;
+  border-radius: 17px;
+}
+
+.shell[data-theme="glass"][data-side="top"] .list,
+.shell[data-theme="glass"][data-side="bottom"] .list {
+  gap: 8px;
+}
+
+/* vazio */
+
+.shell[data-theme="glass"] .empty-ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.16);
+}
+
+.shell[data-theme="glass"] .empty p {
+  font-size: 13px;
+  color: #c4c4c4;
+}
+
+.shell[data-theme="glass"] .empty span {
+  font-size: 11.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* rodapé */
+
+.shell[data-theme="glass"] .footer {
+  padding: 9px 14px 11px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.shell[data-theme="glass"] .hint {
+  font-size: 10.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] kbd {
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--display);
+  font-size: 10px;
+  color: #d2d2d2;
+}
+
+.shell[data-theme="glass"] .quit {
+  font-size: 10.5px;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 3px 6px;
+  border-radius: 6px;
+}
+
+.shell[data-theme="glass"] .quit:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.shell[data-theme="glass"][data-side="top"] .footer,
+.shell[data-theme="glass"][data-side="bottom"] .footer {
+  width: min(1080px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 9px 0 11px;
+}
+
+/* ajustes */
+
+.shell[data-theme="glass"] .settings {
+  padding: 2px 16px 20px;
+}
+
+.shell[data-theme="glass"] .settings h2 {
+  margin: 18px 0 8px;
+  padding-top: 0;
+  border-top: 0;
+  font-family: var(--display);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+}
+
+.shell[data-theme="glass"] .settings > .settings-group:first-child h2:first-child,
+.shell[data-theme="glass"]
+  .settings[data-tab="notes"]
+  .settings-group[data-group="notes"]
+  h2:first-child {
+  margin-top: 6px;
+  padding-top: 0;
+}
+
+.shell[data-theme="glass"] .segmented {
+  gap: 4px;
+  padding: 4px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 11px;
+}
+
+.shell[data-theme="glass"] .segmented button {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  font-family: var(--display);
+  font-size: 12.5px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--muted);
+}
+
+.shell[data-theme="glass"] .segmented button:hover {
+  color: var(--ink);
+}
+
+.shell[data-theme="glass"] .segmented button[data-active="true"] {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+}
+
+.shell[data-theme="glass"] .monitors {
+  gap: 2px;
+  border-top: 0;
+}
+
+.shell[data-theme="glass"] .monitor {
+  padding: 9px 10px;
+  border-bottom: 0;
+  border-radius: 10px;
+}
+
+.shell[data-theme="glass"] .monitor:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.shell[data-theme="glass"] .monitor[data-active="true"] {
+  background: rgba(255, 255, 255, 0.11);
+  box-shadow: none;
+}
+
+.shell[data-theme="glass"] .monitor-radio {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+}
+
+.shell[data-theme="glass"] .monitor[data-active="true"] .monitor-radio,
+.shell[data-theme="glass"] .monitor-radio[data-on="true"] {
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 3px rgba(24, 24, 30, 0.45);
+}
+
+.shell[data-theme="glass"] .monitor-label {
+  font-size: 12.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .monitor-size {
+  font-size: 10.5px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .badge {
+  padding: 2px 6px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 9px;
+  color: #ededed;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.shell[data-theme="glass"] .note {
+  margin: 16px 0 0;
+  font-size: 11px;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .note strong {
+  font-weight: 600;
+}
+
+/* marcadores nos ajustes */
+
+.shell[data-theme="glass"] .marker-list {
+  gap: 4px;
+  border-top: 0;
+}
+
+.shell[data-theme="glass"] .marker-item {
+  padding: 8px 10px;
+  border-bottom: 0;
+  border-radius: 10px;
+}
+
+.shell[data-theme="glass"] .marker-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.shell[data-theme="glass"] .marker-swatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+.shell[data-theme="glass"] .marker-item-name {
+  font-family: var(--display);
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .marker-delete,
+.shell[data-theme="glass"] .marker-edit,
+.shell[data-theme="glass"] .marker-save,
+.shell[data-theme="glass"] .marker-cancel {
+  border-radius: 6px;
+}
+
+.shell[data-theme="glass"] .marker-item[data-editing="true"] {
+  background: rgba(255, 255, 255, 0.07);
+}
+
+.shell[data-theme="glass"] .marker-input {
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.045);
+  font-family: var(--display);
+  font-size: 12.5px;
+}
+
+.shell[data-theme="glass"] .marker-color {
+  border-color: rgba(255, 255, 255, 0.12);
+  border-radius: 9px;
+}
+
+.shell[data-theme="glass"] .marker-add-button {
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #0b0b10;
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .marker-add-button:not(:disabled):hover {
+  background: #ffffff;
+  color: #0b0b10;
+}
+
+.shell[data-theme="glass"] .note code {
+  font-family: ui-monospace, "Consolas", monospace;
+  font-size: 10px;
+  padding: 1px 4px;
+  border: 0;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #d2d2d2;
+}
+
+.shell[data-theme="glass"] .range-row label {
+  font-size: 12.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .range-value {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.shell[data-theme="glass"] .range::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.shell[data-theme="glass"] .range:focus-visible::-webkit-slider-thumb {
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.22),
+    0 1px 4px rgba(0, 0, 0, 0.55);
+}
+
+.shell[data-theme="glass"] .toggle-row {
+  padding: 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.shell[data-theme="glass"] .toggle-row:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.shell[data-theme="glass"] .switch {
+  width: 34px;
+  height: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.shell[data-theme="glass"] .switch::after {
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #eeeeee;
+}
+
+.shell[data-theme="glass"] .switch[data-on="true"] {
+  background: var(--accent);
+}
+
+.shell[data-theme="glass"] .switch[data-on="true"]::after {
+  transform: translateX(14px);
+  background: #17171a;
+}
+
+/* alças */
+
+.shell[data-theme="glass"] .grip::after {
+  width: 46px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.shell[data-theme="glass"] .grip:hover::after {
+  width: 60px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.shell[data-theme="glass"] .grip-left::after,
+.shell[data-theme="glass"] .grip-right::after {
+  width: 4px;
+  height: 46px;
+}
+
+.shell[data-theme="glass"] .grip-left:hover::after,
+.shell[data-theme="glass"] .grip-right:hover::after {
+  width: 4px;
+  height: 60px;
+}
+
+.shell[data-theme="glass"] .move-grip::after {
+  width: 42px;
+  height: 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.shell[data-theme="glass"] .move-grip[data-enabled="true"]:hover::after {
+  width: 58px;
+  background: rgba(255, 255, 255, 0.9);
+}
+
+/* seletor de marcador */
+
+.shell[data-theme="glass"] .picker-backdrop {
+  background: rgba(0, 0, 0, 0.5);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
+.shell[data-theme="glass"] .picker {
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  background: rgba(24, 24, 30, 0.94);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.shell[data-theme="glass"] .picker-title {
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .picker-close {
+  border-radius: 7px;
+}
+
+.shell[data-theme="glass"] .picker-option {
+  padding: 9px 8px;
+  border-bottom: 0;
+  border-radius: 9px;
+  font-family: var(--display);
+  font-size: 12.5px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .picker-option[data-active="true"] {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.shell[data-theme="glass"] .picker-manage {
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #0b0b10;
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .picker-manage:hover {
+  background: #ffffff;
+  color: #0b0b10;
+}
+
+.shell[data-theme="glass"] .storage-warning {
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .marker-error {
+  color: rgba(255, 255, 255, 0.72);
+  font-family: var(--display);
+  font-size: 11px;
+}
+
+.shell[data-theme="glass"] .crash {
+  font-family: var(--display);
+}
+
+.shell[data-theme="glass"] .crash-title {
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.shell[data-theme="glass"] .crash-text {
+  font-size: 12px;
+}
+
+.shell[data-theme="glass"] .crash-detail {
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.shell[data-theme="glass"] .crash-action {
+  border: 0;
+  border-radius: 9px;
+  background: var(--accent);
+  color: #0b0b10;
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}

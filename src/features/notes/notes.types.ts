@@ -1,0 +1,15 @@
+export type Task = {
+  id: string;
+  title: string;
+  done: boolean;
+  createdAt: number;
+  markerId?: string | null;
+  archived?: boolean;
+};
+
+export type Filter = "all" | "open" | "done" | "archived";
+
+export type Sort = "open-first" | "recent" | "oldest" | "alpha";
+
+/** "all" | "none" (sem marcador) | id do marcador */
+export type MarkerFilter = "all" | "none" | (string & {});

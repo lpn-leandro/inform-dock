@@ -16,36 +16,49 @@ Painel lateral de tarefas para Windows, construído com **Tauri v2** (Rust + Web
 ## Estrutura
 
 ```
-src/                      Frontend (React + TS)
-  App.tsx                 Painel, lista de tarefas, filtros
-  App.css                 Visual (tema escuro, animações)
-  types.ts                Tipos compartilhados
+src/                        Frontend (React + TS)
+  features/notes            Domínio, schemas, hooks e tela de notas
+  features/markers          Tipos e regras de marcadores
+  features/panel            Estado da janela e gestos de redimensionar/mover
+  features/settings         API IPC tipada, schema e tela de ajustes
+  shared/storage            Snapshot em SQLite com fallback localStorage
+  shared/ui                 Ícones e ErrorBoundary
+  styles/                   Fontes, tokens, base e tema de vidro
+  App.tsx                   Composição das telas
 
 src-tauri/
-  src/lib.rs              Lógica de janela: posicionamento, hover, atalho global
-  tauri.conf.json         Configuração da janela (frameless, transparente, always-on-top)
-  Cargo.toml              Dependências Rust
+  src/commands.rs           Comandos IPC expostos ao frontend
+  src/panel.rs              Hover, atalho, animação e posicionamento
+  src/platform.rs           Win32: cursor, monitores e área útil
+  src/settings.rs           Snapshot de configurações
+  src/config.rs             config.json com escrita atômica
+  src/db.rs                 SQLite (notas e marcadores)
+  src/error.rs              Erros tipados
+  tauri.conf.json           Janela e CSP
 ```
 
-### Detalhes da implementação (src-tauri/src/lib.rs)
+A arquitetura completa e as decisões estão em [`ARCHITECTURE.md`](ARCHITECTURE.md) e
+[`docs/adr`](docs/adr).
 
-| Peça | Como foi feito |
-|---|---|
-| Posição | `GetMonitorInfoW` pega a **área útil** do monitor (desconta a barra de tarefas) e alinha a janela na borda escolhida (esquerda/direita/topo/base). |
-| Hover na borda | Thread de polling a cada 35ms com `GetCursorPos`, comparando com os 8px finais da borda (na horizontal, só na faixa ocupada pelo painel). |
-| Abrir/fechar | A janela **não muda de tamanho**: o conteúdo é que desliza (`translateX` nas laterais, `translateY` no topo/base). Isso evita cintilação. |
-| Clique através | `set_ignore_cursor_events(true)` quando recolhido, reativado 320ms após fechar. |
-| Atalho global | `tauri-plugin-global-shortcut` registrado no `setup`, com handler que alterna o painel. |
-| Multi-monitor | O monitor é escolhido nos ajustes (lista, principal, ou seguir o cursor), com a escala de DPI correta de cada tela. |
-| Mover/redimensionar | No topo/base: arraste as laterais para mudar a largura, a borda interna para a espessura e a alça do meio para mover. Tudo é salvo no `config.json`. |
-| Módulos | Abas no topo alternam entre as funções do painel. Hoje **Notas** está ativa; **Em breve** fica desabilitada para as próximas funções. |
-| Marcadores | Em **Ajustes → Notas → Marcadores**, crie, edite e exclua marcadores com nome e cor. Cada nota pode receber um marcador; o chip exibe o nome com a borda na cor escolhida. |
-| Concluir | O botão circular de check à direita da nota conclui/reabre a nota. A caixa quadrada à esquerda serve apenas para seleção. |
-| Ações em massa | Ao selecionar notas, aparece a barra com **Concluir/Reabrir**, **Arquivar/Desarquivar**, **Marcador** e **Excluir** (com confirmação) para todas as selecionadas. |
-| Filtros | Cada aba tem filtros por marcador (todos, sem marcador ou um específico) e ordenação (abertas primeiro, mais recentes, mais antigas, A–Z). O filtro **Arquivadas** mostra apenas as notas guardadas. |
-| Arquivar | Ao concluir uma nota, aparece o botão de arquivar na pilha de ações. A nota sai da lista ativa (e do progresso) e vai para **Arquivadas**; o mesmo botão a devolve para a lista. |
-| Opacidade | Slider em **Ajustes → Geral → Aparência** altera o alfa do fundo do painel (40% a 100%). O valor é aplicado na hora e salvo no `config.json`. |
-| Temas | Duas opções em **Ajustes → Geral → Tema**: `editorial` (mono, réguas de 1px) e `glass` (vidro escuro arredondado). A escolha vai para o `config.json` e é aplicada pelo atributo `data-theme`. |
+### Detalhes da implementação (src-tauri/src)
+
+| Peça                  | Como foi feito                                                                                                                                                                                                                    |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Posição               | `GetMonitorInfoW` pega a **área útil** do monitor (desconta a barra de tarefas) e alinha a janela na borda escolhida (esquerda/direita/topo/base).                                                                                |
+| Hover na borda        | Thread de polling a cada 35ms com `GetCursorPos`, comparando com os 8px finais da borda (na horizontal, só na faixa ocupada pelo painel).                                                                                         |
+| Abrir/fechar          | A janela **não muda de tamanho**: o conteúdo é que desliza (`translateX` nas laterais, `translateY` no topo/base). Isso evita cintilação.                                                                                         |
+| Clique através        | `set_ignore_cursor_events(true)` quando recolhido, reativado 320ms após fechar.                                                                                                                                                   |
+| Atalho global         | `tauri-plugin-global-shortcut` registrado no `setup`, com handler que alterna o painel.                                                                                                                                           |
+| Multi-monitor         | O monitor é escolhido nos ajustes (lista, principal, ou seguir o cursor), com a escala de DPI correta de cada tela.                                                                                                               |
+| Mover/redimensionar   | No topo/base: arraste as laterais para mudar a largura, a borda interna para a espessura e a alça do meio para mover. Tudo é salvo no `config.json`.                                                                              |
+| Módulos               | Abas no topo alternam entre as funções do painel. Hoje **Notas** está ativa; **Em breve** fica desabilitada para as próximas funções.                                                                                             |
+| Marcadores            | Em **Ajustes → Notas → Marcadores**, crie, edite e exclua marcadores com nome e cor. Cada nota pode receber um marcador; o chip exibe o nome com a borda na cor escolhida.                                                        |
+| Concluir              | O botão circular de check à direita da nota conclui/reabre a nota. A caixa quadrada à esquerda serve apenas para seleção.                                                                                                         |
+| Ações em massa        | Ao selecionar notas, aparece a barra com **Concluir/Reabrir**, **Arquivar/Desarquivar**, **Marcador** e **Excluir** (com confirmação) para todas as selecionadas.                                                                 |
+| Filtros               | Cada aba tem filtros por marcador (todos, sem marcador ou um específico) e ordenação (abertas primeiro, mais recentes, mais antigas, A–Z). O filtro **Arquivadas** mostra apenas as notas guardadas.                              |
+| Arquivar              | Ao concluir uma nota, aparece o botão de arquivar na pilha de ações. A nota sai da lista ativa (e do progresso) e vai para **Arquivadas**; o mesmo botão a devolve para a lista.                                                  |
+| Opacidade             | Slider em **Ajustes → Geral → Aparência** altera o alfa do fundo do painel (40% a 100%). O valor é aplicado na hora e salvo no `config.json`.                                                                                     |
+| Temas                 | Duas opções em **Ajustes → Geral → Tema**: `editorial` (mono, réguas de 1px) e `glass` (vidro escuro arredondado). A escolha vai para o `config.json` e é aplicada pelo atributo `data-theme`.                                    |
 | Iniciar com o Windows | Em **Ajustes → Geral → Sistema**, `tauri-plugin-autostart` grava/remove a entrada **Info Desk** em `HKCU\...\CurrentVersion\Run`. O estado real vem do registro, então continua correto mesmo se a entrada for alterada por fora. |
 
 ## Identidade visual
@@ -63,13 +76,25 @@ src-tauri/
 
 ## Desenvolvimento
 
-Pré-requisitos: Node 18+, Rust (MSVC) e WebView2 (já vem no Windows 11).
+Pré-requisitos: Node 22+, Rust (MSVC) e WebView2 (já vem no Windows 11).
 
 ```bash
-npm install
+npm ci
 npm run tauri dev      # modo desenvolvimento com hot reload
-npm run tauri build    # gera o instalador em src-tauri/target/release/bundle
+npm run tauri build    # gera os instaladores em src-tauri/target/release/bundle
 ```
+
+Qualidade:
+
+```bash
+npm run typecheck
+npm run lint           # Biome
+npm run test           # Vitest
+npm run check          # typecheck + lint + testes
+cargo test --manifest-path src-tauri/Cargo.toml
+```
+
+O CI do GitHub Actions roda as mesmas verificações em Windows.
 
 ## Configuração
 
@@ -94,28 +119,41 @@ hora.
   "height": "full",
   "align": "top",
   "width": "full",
-  "offset": 0.0
+  "offset": 0.0,
+  "opacity": 0.94,
+  "theme": "editorial"
 }
 ```
 
-| Campo | Valores | Descrição |
-|---|---|---|
-| `side` | `"right"` \| `"left"` \| `"top"` \| `"bottom"` | Borda da tela onde o painel fica. |
+| Campo     | Valores                                                                      | Descrição                                                                                       |
+| --------- | ---------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `side`    | `"right"` \| `"left"` \| `"top"` \| `"bottom"`                               | Borda da tela onde o painel fica.                                                               |
 | `monitor` | `"primary"` \| `"rightmost"` \| `"leftmost"` \| `"cursor"` \| `0`, `1`, `2`… | Qual monitor usar. Padrão: `primary`. `cursor` faz o painel seguir o monitor onde o mouse está. |
-| `height` | `"full"` \| número | Nas laterais: altura da janela. No topo/base: **espessura** (padrão 380 px quando `"full"`). |
-| `align` | `"top"` \| `"bottom"` | Nas laterais, em qual borda o painel se ancora quando a altura é personalizada. |
-| `width` | `"full"` \| número | Só no topo/base: largura do painel. `"full"` ocupa a largura toda. |
-| `offset` | número | Só no topo/base: deslocamento horizontal em px a partir da esquerda da área útil. |
+| `height`  | `"full"` \| número                                                           | Nas laterais: altura da janela. No topo/base: **espessura** (padrão 380 px quando `"full"`).    |
+| `align`   | `"top"` \| `"bottom"`                                                        | Nas laterais, em qual borda o painel se ancora quando a altura é personalizada.                 |
+| `width`   | `"full"` \| número                                                           | Só no topo/base: largura do painel. `"full"` ocupa a largura toda.                              |
+| `offset`  | número                                                                       | Só no topo/base: deslocamento horizontal em px a partir da esquerda da área útil.               |
+| `opacity` | `0.4` a `1.0`                                                                | Opacidade do fundo do painel.                                                                   |
+| `theme`   | `"editorial"` \| `"glass"`                                                   | Tema visual.                                                                                    |
 
 Feche e abra o app depois de editar.
 
 ## Persistência
 
+No desktop, as notas e os marcadores ficam em SQLite:
 
-As tarefas ficam em `localStorage` (`infodesk.tasks.v1`) e os marcadores em
-`infodesk.markers.v1`. Notas arquivadas continuam no mesmo armazenamento, com a flag `archived`.
-Na próxima etapa isso deve migrar para SQLite (`tauri-plugin-sql`) para sobreviver a limpeza de
-cache e permitir mais recursos.
+```
+%APPDATA%\com.panic.infodesk\info-desk.sqlite
+```
+
+Na primeira execução com o banco vazio, os dados antigos de `localStorage`
+(`infodesk.tasks.v1` e `infodesk.markers.v1`) são migrados automaticamente. O
+`localStorage` continua como fallback para desenvolvimento no navegador. Notas arquivadas
+guardam a flag `archived` e não entram no progresso.
+
+Os dados são validados por schemas (zod) na leitura: registros inválidos são descartados
+sem apagar a lista inteira. Faça backup do arquivo SQLite antes de reinstalar ou limpar o
+perfil do Windows.
 
 ## Limitações conhecidas (v1)
 
