@@ -18,7 +18,7 @@ Antes de abrir um PR:
 
 ```powershell
 npm run check      # typecheck + lint + testes
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
 Para gerar os instaladores:
@@ -32,12 +32,12 @@ npm run tauri build
 - TypeScript estrito; sem `any` implícito.
 - Regras de domínio em funções puras (`*.logic.ts`) e testes ao lado do arquivo.
 - Validação de dados externos sempre com zod (`*.schema.ts`).
-- Comandos Rust novos entram em `src-tauri/src/commands.rs` e são registrados em
-  `lib.rs`.
+- Comandos Rust novos entram em `apps/desktop/src-tauri/src/commands.rs` e são registrados
+  em `lib.rs`.
 - Textos da interface em pt-BR.
 - O tema editorial usa cantos retos e réguas de 1 px; o tema de vidro usa cartões
   arredondados. Mudanças visuais devem preservar os dois.
-- Não commitar chaves, certificados ou artefatos de build (`src-tauri/target`,
+- Não commitar chaves, certificados ou artefatos de build (`**/src-tauri/target`,
   `dist`, `coverage`).
 
 ## Commits

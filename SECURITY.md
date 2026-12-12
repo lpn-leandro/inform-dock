@@ -8,7 +8,7 @@ não envia dados para servidores. Notas e configurações ficam na máquina do u
 ## Superfície
 
 - WebView com CSP restritiva: apenas recursos locais e IPC do Tauri.
-- Comandos IPC expostos em `src-tauri/src/commands.rs`. Qualquer comando novo aumenta a
+- Comandos IPC expostos em `apps/desktop/src-tauri/src/commands.rs`. Qualquer comando novo aumenta a
   superfície e deve validar entradas.
 - `storage_save` reescreve o snapshot em transação; não há execução de SQL vindo do
   frontend.

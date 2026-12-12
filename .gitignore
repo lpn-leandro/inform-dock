@@ -14,8 +14,8 @@ coverage
 *.local
 
 # Rust / Tauri
-src-tauri/target
-src-tauri/gen
+**/src-tauri/target
+**/src-tauri/gen
 
 # Editor directories and files
 .vscode/*
@@ -37,4 +37,4 @@ src-tauri/gen
 *.key
 *.cer
 *.crt
-src-tauri/keys
+**/src-tauri/keys

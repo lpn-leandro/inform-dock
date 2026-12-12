@@ -13,7 +13,7 @@ npm run check
 npm run tauri build
 ```
 
-Artefatos em `src-tauri/target/release/bundle`:
+Artefatos em `apps/desktop/src-tauri/target/release/bundle`:
 
 - MSI (`bundle/msi/*.msi`)
 - NSIS (`bundle/nsis/*-setup.exe`)
@@ -21,7 +21,7 @@ Artefatos em `src-tauri/target/release/bundle`:
 ## Checklist
 
 - [ ] `npm run check` verde
-- [ ] `cargo test --manifest-path src-tauri/Cargo.toml` verde
+- [ ] `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` verde
 - [ ] Testar abertura por hover nas quatro bordas
 - [ ] Testar `Ctrl+Space`, Esc e auto-close
 - [ ] Testar temas editorial e vidro, opacidade e autostart

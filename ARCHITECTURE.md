@@ -3,6 +3,24 @@
 O Info Desk é um app Tauri v2 com frontend React/TypeScript e backend Rust. O objetivo é
 manter um painel de notas rápido, local-first e sem dependência de rede.
 
+## Monorepo
+
+O repositório usa npm workspaces:
+
+- `apps/desktop`: o app atual (frontend + `src-tauri`).
+- `packages/`: reservado para código compartilhado quando existir outro app. Nada em
+  `packages` deve importar de `apps/desktop`.
+- Raiz: scripts de orquestração, Biome, CI e documentação.
+
+```json
+{
+  "workspaces": ["apps/*", "packages/*"]
+}
+```
+
+Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) delegam para
+`@info-desk/desktop`, então o fluxo de desenvolvimento continua igual.
+
 ## Visão geral
 
 ```
@@ -28,17 +46,17 @@ manter um painel de notas rápido, local-first e sem dependência de rede.
 
 ## Frontend
 
-- `src/features/notes`: domínio das notas (`notes.types`, `notes.logic`, `notes.schema`,
+- `apps/desktop/src/features/notes`: domínio das notas (`notes.types`, `notes.logic`, `notes.schema`,
   `useNotesData`) e componentes da tela principal.
-- `src/features/markers`: tipo, schema e regras de marcadores.
-- `src/features/panel`: estado da janela (`usePanel`), gestos de redimensionar/mover
+- `apps/desktop/src/features/markers`: tipo, schema e regras de marcadores.
+- `apps/desktop/src/features/panel`: estado da janela (`usePanel`), gestos de redimensionar/mover
   (`PanelGrips`).
-- `src/features/settings`: contrato IPC tipado (`settings.api`), schema e tela de ajustes.
-- `src/shared/storage`: repositório de snapshot, com SQLite no desktop e `localStorage`
+- `apps/desktop/src/features/settings`: contrato IPC tipado (`settings.api`), schema e tela de ajustes.
+- `apps/desktop/src/shared/storage`: repositório de snapshot, com SQLite no desktop e `localStorage`
   como fallback (dev web e ambiente restrito).
-- `src/shared/ui`: ícones e `ErrorBoundary`.
-- `src/styles`: fontes, tokens, base e o tema de vidro. `src/App.css` apenas importa as
-  camadas.
+- `apps/desktop/src/shared/ui`: ícones e `ErrorBoundary`.
+- `apps/desktop/src/styles`: fontes, tokens, base e o tema de vidro. `apps/desktop/src/App.css`
+  apenas importa as camadas.
 
 ### Fluxo de dados das notas
 

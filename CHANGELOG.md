@@ -19,6 +19,8 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 ### Alterado
 
 - `App.tsx` dividido em features (`notes`, `markers`, `panel`, `settings`).
+- Repositório reorganizado como monorepo npm: o app vive em `apps/desktop` e `packages/`
+  fica reservado para código compartilhado.
 - `App.css` dividido em tokens, base, fontes e tema de vidro.
 - Backend Rust dividido em módulos (`commands`, `panel`, `platform`, `settings`,
   `config`, `db`, `error`).

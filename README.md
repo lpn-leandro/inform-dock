@@ -15,32 +15,36 @@ Painel lateral de tarefas para Windows, construído com **Tauri v2** (Rust + Web
 
 ## Estrutura
 
-```
-src/                        Frontend (React + TS)
-  features/notes            Domínio, schemas, hooks e tela de notas
-  features/markers          Tipos e regras de marcadores
-  features/panel            Estado da janela e gestos de redimensionar/mover
-  features/settings         API IPC tipada, schema e tela de ajustes
-  shared/storage            Snapshot em SQLite com fallback localStorage
-  shared/ui                 Ícones e ErrorBoundary
-  styles/                   Fontes, tokens, base e tema de vidro
-  App.tsx                   Composição das telas
+O repositório é um monorepo npm (workspaces): o app atual vive em `apps/desktop` e
+`packages/` fica reservado para código compartilhado quando houver um segundo app.
 
-src-tauri/
-  src/commands.rs           Comandos IPC expostos ao frontend
-  src/panel.rs              Hover, atalho, animação e posicionamento
-  src/platform.rs           Win32: cursor, monitores e área útil
-  src/settings.rs           Snapshot de configurações
-  src/config.rs             config.json com escrita atômica
-  src/db.rs                 SQLite (notas e marcadores)
-  src/error.rs              Erros tipados
-  tauri.conf.json           Janela e CSP
+```
+apps/desktop/               App Tauri (React + Rust)
+  src/                      Frontend
+    features/notes          Domínio, schemas, hooks e tela de notas
+    features/markers        Tipos e regras de marcadores
+    features/panel          Estado da janela e gestos de redimensionar/mover
+    features/settings       API IPC tipada, schema e tela de ajustes
+    shared/storage          Snapshot em SQLite com fallback localStorage
+    shared/ui               Ícones e ErrorBoundary
+    styles/                 Fontes, tokens, base e tema de vidro
+    App.tsx                 Composição das telas
+  src-tauri/                Backend Rust
+    src/commands.rs         Comandos IPC expostos ao frontend
+    src/panel.rs            Hover, atalho, animação e posicionamento
+    src/platform.rs         Win32: cursor, monitores e área útil
+    src/settings.rs         Snapshot de configurações
+    src/config.rs           config.json com escrita atômica
+    src/db.rs               SQLite (notas e marcadores)
+    src/error.rs            Erros tipados
+
+packages/                   Futuros pacotes compartilhados (domínio, UI, config)
 ```
 
 A arquitetura completa e as decisões estão em [`ARCHITECTURE.md`](ARCHITECTURE.md) e
 [`docs/adr`](docs/adr).
 
-### Detalhes da implementação (src-tauri/src)
+### Detalhes da implementação (apps/desktop/src-tauri/src)
 
 | Peça                  | Como foi feito                                                                                                                                                                                                                    |
 | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -63,7 +67,7 @@ A arquitetura completa e as decisões estão em [`ARCHITECTURE.md`](ARCHITECTURE
 
 ## Identidade visual
 
-- **Tipografia:** ABC Diatype Plus Variable (Dinamo) para títulos e para os temas de vidro; DM Mono (OFL) para a interface do tema editorial. Ambas em `src/assets/fonts`.
+- **Tipografia:** ABC Diatype Plus Variable (Dinamo) para títulos e para os temas de vidro; DM Mono (OFL) para a interface do tema editorial. Ambas em `apps/desktop/src/assets/fonts`.
   A ABC Diatype Plus é uma fonte **comercial**: os arquivos estão no projeto apenas para avaliação. A licença da Dinamo
   proíbe redistribuição, então antes de distribuir o app é preciso comprar a licença em
   [abcdinamo.com](https://abcdinamo.com) ou trocar por uma alternativa livre. A DM Mono é livre (SIL OFL).
@@ -78,10 +82,13 @@ A arquitetura completa e as decisões estão em [`ARCHITECTURE.md`](ARCHITECTURE
 
 Pré-requisitos: Node 22+, Rust (MSVC) e WebView2 (já vem no Windows 11).
 
+Todos os comandos são executados na raiz e delegam para o workspace `@info-desk/desktop`
+(`apps/desktop`).
+
 ```bash
 npm ci
 npm run tauri dev      # modo desenvolvimento com hot reload
-npm run tauri build    # gera os instaladores em src-tauri/target/release/bundle
+npm run tauri build    # gera os instaladores em apps/desktop/src-tauri/target/release/bundle
 ```
 
 Qualidade:
@@ -91,7 +98,7 @@ npm run typecheck
 npm run lint           # Biome
 npm run test           # Vitest
 npm run check          # typecheck + lint + testes
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
 ```
 
 O CI do GitHub Actions roda as mesmas verificações em Windows.

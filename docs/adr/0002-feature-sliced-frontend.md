@@ -10,8 +10,9 @@ ajustes e atalhos no mesmo componente.
 
 ## Decisão
 
-Separar por domínio em `src/features` (`notes`, `markers`, `panel`, `settings`) e por
-responsabilidade em `src/shared` (armazenamento, UI, utilitários). Regras puras ficam em
+Separar por domínio em `apps/desktop/src/features` (`notes`, `markers`, `panel`,
+`settings`) e por responsabilidade em `apps/desktop/src/shared` (armazenamento, UI,
+utilitários). Regras puras ficam em
 `*.logic.ts` e são testadas com Vitest; schemas ficam em `*.schema.ts`.
 
 ## Consequências
