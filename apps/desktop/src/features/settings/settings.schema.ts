@@ -35,4 +35,7 @@ export const settingsSchema = z.object({
   modules: z.object({
     notes: z.boolean(),
   }),
+  version: z.string(),
+  update_mode: z.enum(["dev", "release"]),
+  update_repo: z.string(),
 }) satisfies z.ZodType<Settings>;

@@ -18,6 +18,16 @@ Artefatos em `apps/desktop/src-tauri/target/release/bundle`:
 - MSI (`bundle/msi/*.msi`)
 - NSIS (`bundle/nsis/*-setup.exe`)
 
+Para gerar também os artefatos de atualização assinados (`.sig` + pacotes do updater):
+
+```powershell
+npm run release
+```
+
+O script usa a chave privada em `%USERPROFILE%\.tauri\info-desk.key` e ativa
+`bundle.createUpdaterArtifacts` via `tauri.updater.conf.json`. Sem a chave, use apenas
+`npm run tauri build` (instaladores normais, sem atualização automática).
+
 ## Checklist
 
 - [ ] `npm run check` verde
@@ -30,6 +40,8 @@ Artefatos em `apps/desktop/src-tauri/target/release/bundle`:
 - [ ] Testar temas editorial e vidro, opacidade e autostart
 - [ ] Desativar e reativar o módulo de notas em **Ajustes → Módulos** e confirmar que os dados permanecem
 - [ ] Abrir **Ajustes → Módulos** pelo botão **+** ao lado de **Em breve**
+- [ ] Em desenvolvimento, usar **Recompilar e reiniciar** e confirmar que o app volta pelo build de release
+- [ ] Na versão instalada, configurar `owner/repo` e testar **Verificar atualizações** com uma release mais nova
 - [ ] Criar/editar/excluir marcador e nota
 - [ ] Arquivar/desarquivar individual e em massa
 - [ ] Exportar um backup JSON, limpar os dados e importar de volta
@@ -51,13 +63,22 @@ assinatura do Tauri. Sem isso, o Windows SmartScreen exibirá aviso na primeira 
 
 ### Updater automático
 
-Não configurado. Requer chaves de assinatura do updater e um endpoint HTTPS que publique
-`latest.json` e os artefatos. Passos previstos:
+Configurado para releases do GitHub. A chave pública fica em
+`apps/desktop/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`); a privada fica em
+`%USERPROFILE%\.tauri\info-desk.key`, fora do repositório. **Faça backup da chave privada**:
+sem ela não é possível assinar versões futuras.
 
-1. Gerar par de chaves com `npm run tauri signer generate`.
-2. Configurar `plugins.updater.pubkey` em `tauri.conf.json`.
-3. Publicar os artefatos e o manifesto no endpoint.
-4. Guardar a chave privada fora do repositório (variável de ambiente/CI secret).
+Fluxo de publicação:
+
+1. Suba a versão em `package.json`, `Cargo.toml` e `tauri.conf.json`.
+2. Rode `npm run release` e publique os instaladores, os pacotes de atualização e os
+   arquivos `.sig` na release do GitHub.
+3. Publique `latest.json` (gerado pelo `tauri-action` ou manualmente) em
+   `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`.
+4. No app instalado, configure `owner/repo` em **Ajustes → Geral → Atualizações** e use
+   **Verificar atualizações**.
+
+O updater só instala versões com assinatura válida e versão maior que a atual.
 
 ### Licenciamento de fontes
 

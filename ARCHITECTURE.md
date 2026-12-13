@@ -30,6 +30,7 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 │  features/markers            │
 │  features/panel              │
 │  features/settings           │
+│  features/updates            │
 │  shared/ (storage, ui, lib)  │
 └──────────────┬───────────────┘
                │ IPC (invoke/listen)
@@ -40,6 +41,7 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 │  platform.rs  → Win32        │
 │  settings.rs  → snapshot     │
 │  config.rs    → config.json  │
+│  updates.rs   → updater/dev  │
 │  db.rs        → SQLite       │
 └──────────────────────────────┘
 ```
@@ -54,6 +56,8 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 - `apps/desktop/src/features/panel`: estado da janela (`usePanel`), gestos de redimensionar/mover
   (`PanelGrips`).
 - `apps/desktop/src/features/settings`: contrato IPC tipado (`settings.api`), schema e tela de ajustes.
+- `apps/desktop/src/features/updates`: verificação/instalação de atualizações, progresso do
+  download e recompilação local em desenvolvimento (`useUpdates`, `updates.api`, `updates.logic`).
 - `apps/desktop/src/shared/storage`: repositório de snapshot, com SQLite no desktop e `localStorage`
   como fallback (dev web e ambiente restrito).
 - `apps/desktop/src/shared/ui`: ícones e `ErrorBoundary`.
@@ -67,6 +71,23 @@ Os módulos são registrados em `features/modules/modules.registry.ts` e persist
 entradas exigem registro explícito nos dois lados. Desativar um módulo não remove dados:
 a tela principal mostra um estado vazio com acesso a **Ajustes → Módulos**, e o botão
 **+** ao lado de **Em breve** abre essa mesma seção.
+
+### Atualizações
+
+O ambiente é decidido em tempo de compilação (`cfg!(debug_assertions)`) e exposto em
+`Settings.update_mode`:
+
+- `dev`: o comando `dev_rebuild` inicia `scripts/dev-rebuild.ps1`, que espera o app fechar,
+  roda `npm run tauri build` e abre o build de release. O log fica em
+  `%LOCALAPPDATA%\com.panic.infodesk\logs\dev-build.log`.
+- `release`: `check_update` e `install_update` usam `tauri-plugin-updater` com o endpoint
+  `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`. O repositório
+  vem de `config.json` (`updates.repo`) e a chave pública fica em
+  `plugins.updater.pubkey`. O progresso é emitido em `update://progress`.
+
+Os artefatos assinados são gerados por `npm run release`, que ativa
+`bundle.createUpdaterArtifacts` via `tauri.updater.conf.json` e usa a chave privada em
+`%USERPROFILE%\.tauri\info-desk.key` (nunca versionada).
 
 ### Fluxo de dados das notas
 
@@ -120,6 +141,7 @@ instância existente e encerra o segundo processo.
 - [ADR 0003 — Janela única com hover e atalho](adr/0003-single-window-panel.md)
 - [ADR 0004 — Instância única, migrações e backup](adr/0004-single-instance-and-backup.md)
 - [ADR 0005 — Módulos ativáveis](adr/0005-modulos-ativaveis.md)
+- [ADR 0006 — Atualizações](adr/0006-atualizacoes.md)
 
 ## Acessibilidade
 

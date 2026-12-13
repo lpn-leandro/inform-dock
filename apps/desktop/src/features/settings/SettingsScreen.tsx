@@ -6,6 +6,8 @@ import type { Marker } from "../markers/markers.types";
 import { MODULE_DEFINITIONS, PLANNED_MODULES } from "../modules/modules.registry";
 import type { ModuleId } from "../modules/modules.types";
 import type { ImportResult, MarkerMutationResult, RestoreResult } from "../notes/useNotesData";
+import { normalizeRepo, updateButtonLabel, updateStatusText } from "../updates/updates.logic";
+import type { UpdatesController } from "../updates/useUpdates";
 import type { Settings, SettingsTab, Side, Theme } from "./settings.types";
 
 const THEMES: { id: Theme; label: string; hint: string }[] = [
@@ -22,6 +24,7 @@ type SettingsScreenProps = {
   theme: Theme;
   initialTab: SettingsTab;
   markers: Marker[];
+  updates: UpdatesController;
   onBack: () => void;
   onClose: () => void;
   onApplySettings: (side: Side, monitor: Settings["monitor"]) => void;
@@ -31,6 +34,7 @@ type SettingsScreenProps = {
   onApplyTheme: (theme: Theme) => void;
   onToggleAutostart: (enabled: boolean) => void;
   onApplyModule: (module: ModuleId, enabled: boolean) => void;
+  onApplyUpdateRepo: (repo: string) => void;
   onAddMarker: (name: string, color: string) => MarkerMutationResult;
   onUpdateMarker: (id: string, name: string, color: string) => MarkerMutationResult;
   onRemoveMarker: (id: string) => void;
@@ -51,6 +55,7 @@ export function SettingsScreen({
   theme,
   initialTab,
   markers,
+  updates,
   onBack,
   onClose,
   onApplySettings,
@@ -60,6 +65,7 @@ export function SettingsScreen({
   onApplyTheme,
   onToggleAutostart,
   onApplyModule,
+  onApplyUpdateRepo,
   onAddMarker,
   onUpdateMarker,
   onRemoveMarker,
@@ -82,12 +88,26 @@ export function SettingsScreen({
   const [dataError, setDataError] = useState<string | null>(null);
   const [diagnostics, setDiagnostics] = useState<StorageDiagnostics | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState(false);
+  const [repoDraft, setRepoDraft] = useState(settings?.update_repo ?? "");
+
+  useEffect(() => {
+    setRepoDraft(settings?.update_repo ?? "");
+  }, [settings?.update_repo]);
 
   useEffect(() => {
     setSettingsTab(initialTab);
   }, [initialTab]);
 
   const followCursor = settings?.monitor === "cursor";
+  const updateMode = settings?.update_mode ?? "release";
+  const normalizedRepo = normalizeRepo(repoDraft);
+  const repoDraftInvalid = repoDraft.trim() !== "" && normalizedRepo === null;
+  const updateBusy =
+    updates.phase === "checking" ||
+    updates.phase === "downloading" ||
+    updates.phase === "installing" ||
+    updates.phase === "rebuilding";
+  const updateDisabled = updateBusy || (updateMode === "release" && !settings?.update_repo);
   const editNameTaken =
     editingMarker !== null && isMarkerNameTaken(markers, editMarkerName, editingMarker);
 
@@ -231,6 +251,25 @@ export function SettingsScreen({
     } finally {
       setDataBusy(false);
     }
+  };
+
+  const handleSaveRepo = () => {
+    if (!normalizedRepo) return;
+    onApplyUpdateRepo(normalizedRepo);
+    setRepoDraft(normalizedRepo);
+  };
+
+  const handleUpdateAction = () => {
+    if (updateBusy) return;
+    if (updateMode === "dev") {
+      updates.rebuild();
+      return;
+    }
+    if (updates.phase === "available") {
+      updates.install();
+      return;
+    }
+    updates.checkForUpdates();
   };
 
   const handleOpenDataFolder = async () => {
@@ -678,6 +717,80 @@ export function SettingsScreen({
             </span>
             <span className="switch" data-on={settings?.autostart ?? false} />
           </button>
+
+          <h2>Atualizações</h2>
+          <dl className="diagnostics update-meta">
+            <div>
+              <dt>Versão</dt>
+              <dd>{settings?.version ?? "—"}</dd>
+            </div>
+            <div>
+              <dt>Ambiente</dt>
+              <dd>{updateMode === "dev" ? "desenvolvimento" : "instalada"}</dd>
+            </div>
+          </dl>
+
+          {updateMode === "release" && (
+            <>
+              <div className="update-repo">
+                <input
+                  className="marker-input"
+                  value={repoDraft}
+                  onChange={(event) => setRepoDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      handleSaveRepo();
+                    }
+                  }}
+                  placeholder="usuario/repositorio"
+                  aria-label="Repositório GitHub"
+                  spellCheck={false}
+                />
+                <button
+                  className="marker-add-button"
+                  type="button"
+                  disabled={!normalizedRepo || normalizedRepo === settings?.update_repo}
+                  onClick={handleSaveRepo}
+                >
+                  Salvar
+                </button>
+              </div>
+              {repoDraftInvalid && (
+                <p className="marker-error" role="alert">
+                  Use o formato usuario/repositorio.
+                </p>
+              )}
+              <p className="note">
+                O botão consulta as releases do GitHub e instala a versão assinada mais recente.
+              </p>
+            </>
+          )}
+
+          <button
+            className="update-action"
+            type="button"
+            disabled={updateDisabled}
+            onClick={handleUpdateAction}
+          >
+            {updateButtonLabel(updateMode, updates.phase, updates.check)}
+          </button>
+          {updates.progress && (
+            <progress
+              className="update-progress"
+              value={updates.progress.downloaded}
+              max={updates.progress.total ?? undefined}
+            />
+          )}
+          <p className="note" aria-live="polite">
+            {updateStatusText(
+              updateMode,
+              updates.phase,
+              updates.check,
+              updates.error,
+              updates.progress,
+            )}
+          </p>
 
           <h2>Dados</h2>
           <div className="segmented">

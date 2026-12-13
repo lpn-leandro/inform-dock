@@ -53,6 +53,10 @@ export const settingsApi = {
     return invoke("set_module_enabled", { module, enabled });
   },
 
+  setUpdateRepo(repo: string): Promise<void> {
+    return invoke("set_update_repo", { repo });
+  },
+
   setAutostart(enabled: boolean): Promise<boolean> {
     return invoke<boolean>("set_autostart", { enabled });
   },

@@ -26,6 +26,11 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Módulos ativáveis em **Ajustes → Módulos**, persistidos em `config.json`; módulo de
   notas pode ser desligado sem apagar dados e o botão **+** ao lado de **Em breve** abre
   a configuração de módulos.
+- Atualizações em **Ajustes → Geral → Atualizações**: em desenvolvimento o botão
+  recompila e reinicia; na versão instalada consulta as releases do GitHub, baixa e
+  instala a versão assinada, com progresso e reinício.
+- Chave pública do updater, artefatos assinados (`npm run release`) e documentação de
+  TDD em `CONTRIBUTING.md`.
 - `ErrorBoundary` na interface e logs estruturados no Rust.
 - Documentação de arquitetura, ADRs, contribuição, segurança e release.
 - CI no GitHub Actions para frontend e testes Rust, incluindo `cargo fmt` e `clippy`.

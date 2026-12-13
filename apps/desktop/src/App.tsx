@@ -7,6 +7,7 @@ import { PanelGrips } from "./features/panel/PanelGrips";
 import { usePanel } from "./features/panel/usePanel";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import type { SettingsTab } from "./features/settings/settings.types";
+import { useUpdates } from "./features/updates/useUpdates";
 import { logger } from "./shared/lib/logger";
 
 type View = "tasks" | "settings";
@@ -14,6 +15,7 @@ type View = "tasks" | "settings";
 export default function App() {
   const panel = usePanel();
   const notes = useNotesData();
+  const updates = useUpdates();
   const [view, setView] = useState<View>("tasks");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const notesEnabled = isModuleEnabled(panel.settings?.modules, "notes");
@@ -88,6 +90,7 @@ export default function App() {
             theme={panel.theme}
             initialTab={settingsTab}
             markers={notes.markers}
+            updates={updates}
             onBack={() => setView("tasks")}
             onClose={handleClose}
             onApplySettings={panel.applySettings}
@@ -97,6 +100,7 @@ export default function App() {
             onApplyTheme={panel.applyTheme}
             onToggleAutostart={panel.applyAutostart}
             onApplyModule={panel.applyModuleEnabled}
+            onApplyUpdateRepo={panel.applyUpdateRepo}
             onAddMarker={notes.addMarker}
             onUpdateMarker={notes.updateMarker}
             onRemoveMarker={notes.removeMarker}

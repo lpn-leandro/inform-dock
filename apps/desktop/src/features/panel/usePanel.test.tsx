@@ -20,6 +20,7 @@ vi.mock("../settings/settings.api", () => ({
     setOpacity: vi.fn(),
     setTheme: vi.fn(),
     setModuleEnabled: vi.fn(),
+    setUpdateRepo: vi.fn(),
     setAutostart: vi.fn(),
     quit: vi.fn(),
   },
@@ -43,12 +44,16 @@ const settings: Settings = {
   opacity: 0.94,
   theme: "editorial",
   modules: { notes: true },
+  version: "0.1.0",
+  update_mode: "dev",
+  update_repo: "",
 };
 
 const getMock = vi.mocked(settingsApi.get);
 const stateMock = vi.mocked(settingsApi.state);
 const setThemeMock = vi.mocked(settingsApi.setTheme);
 const setModuleMock = vi.mocked(settingsApi.setModuleEnabled);
+const setUpdateRepoMock = vi.mocked(settingsApi.setUpdateRepo);
 const setOpacityMock = vi.mocked(settingsApi.setOpacity);
 const setAutostartMock = vi.mocked(settingsApi.setAutostart);
 const setPlacementMock = vi.mocked(settingsApi.setPlacement);
@@ -59,6 +64,7 @@ beforeEach(() => {
   stateMock.mockResolvedValue({ open: false, side: "right" });
   setThemeMock.mockResolvedValue(undefined);
   setModuleMock.mockResolvedValue(undefined);
+  setUpdateRepoMock.mockResolvedValue(undefined);
   setOpacityMock.mockResolvedValue(undefined);
   setAutostartMock.mockResolvedValue(true);
   setPlacementMock.mockResolvedValue(undefined);
@@ -101,6 +107,16 @@ describe("usePanel", () => {
 
     expect(result.current.settings?.modules.notes).toBe(false);
     expect(setModuleMock).toHaveBeenCalledWith("notes", false);
+  });
+
+  it("salva o canal de atualização de forma otimista", async () => {
+    const { result } = renderHook(() => usePanel());
+    await waitFor(() => expect(result.current.settings).not.toBeNull());
+
+    act(() => result.current.applyUpdateRepo("panic/info-desk"));
+
+    expect(result.current.settings?.update_repo).toBe("panic/info-desk");
+    expect(setUpdateRepoMock).toHaveBeenCalledWith("panic/info-desk");
   });
 
   it("aplica posição e monitor", async () => {

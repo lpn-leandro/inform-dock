@@ -5,6 +5,7 @@ mod error;
 mod panel;
 mod platform;
 mod settings;
+mod updates;
 
 use std::sync::OnceLock;
 
@@ -91,6 +92,7 @@ pub fn run() {
             None,
         ))
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(|app, _shortcut, event| {
@@ -112,6 +114,10 @@ pub fn run() {
             commands::set_panel_opacity,
             commands::set_theme,
             commands::set_module_enabled,
+            updates::set_update_repo,
+            updates::check_update,
+            updates::install_update,
+            updates::dev_rebuild,
             commands::set_autostart,
             commands::app_quit,
             commands::storage_load,

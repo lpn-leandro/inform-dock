@@ -308,7 +308,7 @@ fn open_in_file_manager(path: &Path) -> std::io::Result<()> {
     }
 }
 
-fn persist_config(app: &AppHandle, config: &Config) {
+pub(crate) fn persist_config(app: &AppHandle, config: &Config) {
     if let Err(err) = save_config(app, config) {
         error!(error = %err, "falha ao gravar config.json");
     }

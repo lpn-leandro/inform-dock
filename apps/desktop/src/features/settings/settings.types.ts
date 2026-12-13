@@ -1,4 +1,5 @@
 import type { ModuleSettings } from "../modules/modules.types";
+import type { UpdateMode } from "../updates/updates.types";
 
 export type Side = "left" | "right" | "top" | "bottom";
 
@@ -42,6 +43,12 @@ export type Settings = {
   theme: Theme;
   /** Módulos de topo habilitados. */
   modules: ModuleSettings;
+  /** Versão do app em execução. */
+  version: string;
+  /** Ambiente: desenvolvimento ou versão instalada. */
+  update_mode: UpdateMode;
+  /** Repositório GitHub usado para atualizações (`owner/repo`). */
+  update_repo: string;
 };
 
 export type PanelState = {

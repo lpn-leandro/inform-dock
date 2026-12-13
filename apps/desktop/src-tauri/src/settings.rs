@@ -44,6 +44,12 @@ pub struct Settings {
     pub theme: Theme,
     /// Módulos de topo habilitados.
     pub modules: Modules,
+    /// Versão do app em execução.
+    pub version: String,
+    /// `dev` em builds de desenvolvimento, `release` na versão instalada.
+    pub update_mode: &'static str,
+    /// Repositório GitHub usado para atualizações (`owner/repo`).
+    pub update_repo: String,
 }
 
 fn monitor_infos(app: &AppHandle) -> Vec<MonitorInfo> {
@@ -93,5 +99,12 @@ pub fn build_settings(app: &AppHandle, panel: &Panel) -> Settings {
         opacity: config.opacity,
         theme: config.theme,
         modules: config.modules,
+        version: app.package_info().version.to_string(),
+        update_mode: if cfg!(debug_assertions) {
+            "dev"
+        } else {
+            "release"
+        },
+        update_repo: config.updates.repo.clone(),
     }
 }

@@ -195,6 +195,17 @@ export function usePanel() {
     [refreshSettings],
   );
 
+  const applyUpdateRepo = useCallback(
+    (repo: string) => {
+      setSettings((current) => (current ? { ...current, update_repo: repo } : current));
+      settingsApi.setUpdateRepo(repo).catch((error: unknown) => {
+        logger.error("Falha ao salvar o canal de atualização.", error);
+        void refreshSettings();
+      });
+    },
+    [refreshSettings],
+  );
+
   const applyAutostart = useCallback(
     (enabled: boolean) => {
       setSettings((current) => (current ? { ...current, autostart: enabled } : current));
@@ -340,6 +351,7 @@ export function usePanel() {
     applyTheme,
     applyAutostart,
     applyModuleEnabled,
+    applyUpdateRepo,
     beginSize,
     moveSize,
     endSize,

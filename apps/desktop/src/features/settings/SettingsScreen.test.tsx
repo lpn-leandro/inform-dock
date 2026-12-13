@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import type { UpdatesController } from "../updates/useUpdates";
 import { SettingsScreen } from "./SettingsScreen";
 import type { Settings } from "./settings.types";
 
@@ -22,9 +23,21 @@ const settings: Settings = {
   opacity: 0.94,
   theme: "editorial",
   modules: { notes: true },
+  version: "0.1.0",
+  update_mode: "release",
+  update_repo: "panic/info-desk",
 };
 
 function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScreen>> = {}) {
+  const updates: UpdatesController = {
+    phase: "idle",
+    check: null,
+    progress: null,
+    error: null,
+    checkForUpdates: vi.fn(),
+    install: vi.fn(),
+    rebuild: vi.fn(),
+  };
   const handlers = {
     onBack: vi.fn(),
     onClose: vi.fn(),
@@ -35,6 +48,7 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
     onApplyTheme: vi.fn(),
     onToggleAutostart: vi.fn(),
     onApplyModule: vi.fn(),
+    onApplyUpdateRepo: vi.fn(),
     onAddMarker: vi.fn(() => ({
       ok: true as const,
       marker: { id: "m1", name: "Casa", color: "#ff0000" },
@@ -50,6 +64,7 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
     onLoadDiagnostics: vi.fn(async () => null),
     onOpenDataFolder: vi.fn(async () => "C:\\dados"),
     onConfirmAction: vi.fn(async () => true),
+    updates,
     ...overrides,
   };
 
@@ -103,6 +118,38 @@ describe("SettingsScreen", () => {
     await user.click(toggle);
 
     expect(handlers.onApplyModule).toHaveBeenCalledWith("notes", false);
+  });
+
+  it("verifica atualizações no ambiente instalado", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Verificar atualizações" }));
+
+    expect(handlers.updates.checkForUpdates).toHaveBeenCalledOnce();
+  });
+
+  it("recompila no ambiente de desenvolvimento", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen({
+      settings: { ...settings, update_mode: "dev", update_repo: "" },
+    });
+
+    await user.click(screen.getByRole("button", { name: "Recompilar e reiniciar" }));
+
+    expect(handlers.updates.rebuild).toHaveBeenCalledOnce();
+  });
+
+  it("salva o repositório de atualizações normalizado", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen();
+
+    const input = screen.getByLabelText("Repositório GitHub");
+    await user.clear(input);
+    await user.type(input, "https://github.com/panic/outro.git");
+    await user.click(screen.getByRole("button", { name: "Salvar" }));
+
+    expect(handlers.onApplyUpdateRepo).toHaveBeenCalledWith("panic/outro");
   });
 
   it("exporta o backup e mostra o caminho", async () => {

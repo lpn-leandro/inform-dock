@@ -29,6 +29,24 @@ Para gerar os instaladores:
 npm run tauri build
 ```
 
+## Testes primeiro
+
+Todo comportamento novo ou corrigido começa por um teste. O fluxo é sempre:
+
+1. Escreva o teste que descreve o comportamento esperado (frontend em `*.test.ts`/`*.test.tsx`
+   ao lado do código; Rust em um módulo `#[cfg(test)]`).
+2. Rode o teste e confirme que ele falha pelo motivo certo.
+3. Implemente o mínimo necessário para passar.
+4. Refatore mantendo a suíte verde.
+
+Regras práticas:
+
+- Nenhuma mudança de comportamento entra em commit sem teste que a cubra.
+- Correção de bug começa com um teste que reproduz a falha.
+- Testes de domínio ficam junto das funções puras; testes de UI exercitam o fluxo pelo
+  papel acessível (`getByRole`), não por detalhes de implementação.
+- `npm run test` (ou `npm run test:watch`) e `cargo test` devem passar antes de qualquer PR.
+
 ## Convenções
 
 - TypeScript estrito; sem `any` implícito.

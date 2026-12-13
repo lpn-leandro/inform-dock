@@ -47,24 +47,25 @@ A arquitetura completa e as decisões estão em [`ARCHITECTURE.md`](ARCHITECTURE
 
 ### Detalhes da implementação (apps/desktop/src-tauri/src)
 
-| Peça                  | Como foi feito                                                                                                                                                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Posição               | `GetMonitorInfoW` pega a **área útil** do monitor (desconta a barra de tarefas) e alinha a janela na borda escolhida (esquerda/direita/topo/base).                                                                                |
-| Hover na borda        | Thread de polling a cada 35ms com `GetCursorPos`, comparando com os 8px finais da borda (na horizontal, só na faixa ocupada pelo painel).                                                                                         |
-| Abrir/fechar          | A janela **não muda de tamanho**: o conteúdo é que desliza (`translateX` nas laterais, `translateY` no topo/base). Isso evita cintilação.                                                                                         |
-| Clique através        | `set_ignore_cursor_events(true)` quando recolhido, reativado 320ms após fechar.                                                                                                                                                   |
-| Atalho global         | `tauri-plugin-global-shortcut` registrado no `setup`, com handler que alterna o painel.                                                                                                                                           |
-| Multi-monitor         | O monitor é escolhido nos ajustes (lista, principal, ou seguir o cursor), com a escala de DPI correta de cada tela.                                                                                                               |
-| Mover/redimensionar   | No topo/base: arraste as laterais para mudar a largura, a borda interna para a espessura e a alça do meio para mover. Tudo é salvo no `config.json`.                                                                              |
-| Módulos               | Abas no topo alternam entre as funções do painel. **Notas** pode ser ligada/desligada em **Ajustes → Módulos**; o botão **+** ao lado de **Em breve** abre essa configuração. Módulos desativados mantêm os dados salvos.         |
-| Marcadores            | Em **Ajustes → Notas → Marcadores**, crie, edite e exclua marcadores com nome e cor. Cada nota pode receber um marcador; o chip exibe o nome com a borda na cor escolhida.                                                        |
-| Concluir              | O botão circular de check à direita da nota conclui/reabre a nota. A caixa quadrada à esquerda serve apenas para seleção.                                                                                                         |
-| Ações em massa        | Ao selecionar notas, aparece a barra com **Concluir/Reabrir**, **Arquivar/Desarquivar**, **Marcador** e **Excluir** (com confirmação) para todas as selecionadas.                                                                 |
-| Filtros               | Cada aba tem filtros por marcador (todos, sem marcador ou um específico) e ordenação (abertas primeiro, mais recentes, mais antigas, A–Z). O filtro **Arquivadas** mostra apenas as notas guardadas.                              |
-| Arquivar              | Ao concluir uma nota, aparece o botão de arquivar na pilha de ações. A nota sai da lista ativa (e do progresso) e vai para **Arquivadas**; o mesmo botão a devolve para a lista.                                                  |
-| Opacidade             | Slider em **Ajustes → Geral → Aparência** altera o alfa do fundo do painel (40% a 100%). O valor é aplicado na hora e salvo no `config.json`.                                                                                     |
-| Temas                 | Duas opções em **Ajustes → Geral → Tema**: `editorial` (mono, réguas de 1px) e `glass` (vidro escuro arredondado). A escolha vai para o `config.json` e é aplicada pelo atributo `data-theme`.                                    |
-| Iniciar com o Windows | Em **Ajustes → Geral → Sistema**, `tauri-plugin-autostart` grava/remove a entrada **Info Desk** em `HKCU\...\CurrentVersion\Run`. O estado real vem do registro, então continua correto mesmo se a entrada for alterada por fora. |
+| Peça                  | Como foi feito                                                                                                                                                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Posição               | `GetMonitorInfoW` pega a **área útil** do monitor (desconta a barra de tarefas) e alinha a janela na borda escolhida (esquerda/direita/topo/base).                                                                                                                             |
+| Hover na borda        | Thread de polling a cada 35ms com `GetCursorPos`, comparando com os 8px finais da borda (na horizontal, só na faixa ocupada pelo painel).                                                                                                                                      |
+| Abrir/fechar          | A janela **não muda de tamanho**: o conteúdo é que desliza (`translateX` nas laterais, `translateY` no topo/base). Isso evita cintilação.                                                                                                                                      |
+| Clique através        | `set_ignore_cursor_events(true)` quando recolhido, reativado 320ms após fechar.                                                                                                                                                                                                |
+| Atalho global         | `tauri-plugin-global-shortcut` registrado no `setup`, com handler que alterna o painel.                                                                                                                                                                                        |
+| Multi-monitor         | O monitor é escolhido nos ajustes (lista, principal, ou seguir o cursor), com a escala de DPI correta de cada tela.                                                                                                                                                            |
+| Mover/redimensionar   | No topo/base: arraste as laterais para mudar a largura, a borda interna para a espessura e a alça do meio para mover. Tudo é salvo no `config.json`.                                                                                                                           |
+| Módulos               | Abas no topo alternam entre as funções do painel. **Notas** pode ser ligada/desligada em **Ajustes → Módulos**; o botão **+** ao lado de **Em breve** abre essa configuração. Módulos desativados mantêm os dados salvos.                                                      |
+| Marcadores            | Em **Ajustes → Notas → Marcadores**, crie, edite e exclua marcadores com nome e cor. Cada nota pode receber um marcador; o chip exibe o nome com a borda na cor escolhida.                                                                                                     |
+| Concluir              | O botão circular de check à direita da nota conclui/reabre a nota. A caixa quadrada à esquerda serve apenas para seleção.                                                                                                                                                      |
+| Ações em massa        | Ao selecionar notas, aparece a barra com **Concluir/Reabrir**, **Arquivar/Desarquivar**, **Marcador** e **Excluir** (com confirmação) para todas as selecionadas.                                                                                                              |
+| Filtros               | Cada aba tem filtros por marcador (todos, sem marcador ou um específico) e ordenação (abertas primeiro, mais recentes, mais antigas, A–Z). O filtro **Arquivadas** mostra apenas as notas guardadas.                                                                           |
+| Arquivar              | Ao concluir uma nota, aparece o botão de arquivar na pilha de ações. A nota sai da lista ativa (e do progresso) e vai para **Arquivadas**; o mesmo botão a devolve para a lista.                                                                                               |
+| Opacidade             | Slider em **Ajustes → Geral → Aparência** altera o alfa do fundo do painel (40% a 100%). O valor é aplicado na hora e salvo no `config.json`.                                                                                                                                  |
+| Temas                 | Duas opções em **Ajustes → Geral → Tema**: `editorial` (mono, réguas de 1px) e `glass` (vidro escuro arredondado). A escolha vai para o `config.json` e é aplicada pelo atributo `data-theme`.                                                                                 |
+| Iniciar com o Windows | Em **Ajustes → Geral → Sistema**, `tauri-plugin-autostart` grava/remove a entrada **Info Desk** em `HKCU\...\CurrentVersion\Run`. O estado real vem do registro, então continua correto mesmo se a entrada for alterada por fora.                                              |
+| Atualizações          | Em **Ajustes → Geral → Atualizações**, o botão **Recompilar e reiniciar** existe no desenvolvimento e reconstrói o app local. Na versão instalada, **Verificar atualizações** consulta as releases do GitHub configuradas em `updates.repo` e baixa/instala a versão assinada. |
 
 ## Identidade visual
 
@@ -109,8 +110,8 @@ O CI do GitHub Actions roda as mesmas verificações em Windows.
 ## Configuração
 
 **Pela interface:** clique na engrenagem ⚙ no topo do painel. Os ajustes são divididos em duas
-abas: **Geral** (posição, monitor, tamanho, tema, opacidade e sistema) e **Notas** (marcadores).
-Dá para escolher a **posição** (esquerda/direita/topo/base), o **monitor** (por lista ou "seguir o
+abas: **Geral** (posição, monitor, tamanho, tema, opacidade, sistema e atualizações), **Notas**
+(marcadores) e **Módulos**. Dá para escolher a **posição** (esquerda/direita/topo/base), o **monitor** (por lista ou "seguir o
 cursor") e o **tamanho**. No topo/base também dá para mover o painel (alça no meio) e mudar a
 largura (alças laterais). Em **Sistema** há a chave **Iniciar com o Windows**, que registra o app
 para abrir junto com o Windows (e pode ser desligada a qualquer momento). A mudança é aplicada na
@@ -131,7 +132,9 @@ hora.
   "width": "full",
   "offset": 0.0,
   "opacity": 0.94,
-  "theme": "editorial"
+  "theme": "editorial",
+  "modules": { "notes": true },
+  "updates": { "repo": "" }
 }
 ```
 
@@ -145,8 +148,21 @@ hora.
 | `offset`  | número                                                                       | Só no topo/base: deslocamento horizontal em px a partir da esquerda da área útil.               |
 | `opacity` | `0.4` a `1.0`                                                                | Opacidade do fundo do painel.                                                                   |
 | `theme`   | `"editorial"` \| `"glass"`                                                   | Tema visual.                                                                                    |
+| `modules` | objeto                                                                       | Módulos habilitados (`notes: true` por padrão).                                                 |
+| `updates` | objeto                                                                       | Canal de atualização; `repo` é `owner/repo` no GitHub (vazio desativa a verificação remota).    |
 
 Feche e abra o app depois de editar.
+
+### Atualizações
+
+- **Desenvolvimento** (`npm run tauri dev`): o botão **Recompilar e reiniciar** roda
+  `npm run tauri build` em segundo plano e reabre o build de release. O log fica em
+  `%LOCALAPPDATA%\com.panic.infodesk\logs\dev-build.log`.
+- **Versão instalada**: configure `owner/repo` em **Ajustes → Geral → Atualizações**. O app
+  consulta `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`, confere a
+  assinatura e instala a versão mais recente, reiniciando em seguida.
+- Para gerar artefatos de atualização assinados, use `npm run release` (a chave fica em
+  `%USERPROFILE%\.tauri\info-desk.key`, fora do repositório).
 
 ## Persistência
 

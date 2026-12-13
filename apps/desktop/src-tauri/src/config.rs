@@ -90,6 +90,14 @@ impl Default for Modules {
     }
 }
 
+/// Canal de atualização. `repo` é `owner/repo` no GitHub; vazio desativa a
+/// verificação remota até o usuário configurar.
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+pub struct Updates {
+    #[serde(default)]
+    pub repo: String,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
@@ -116,6 +124,9 @@ pub struct Config {
     /// Módulos habilitados.
     #[serde(default)]
     pub modules: Modules,
+    /// Canal de atualização usado pela versão instalada.
+    #[serde(default)]
+    pub updates: Updates,
 }
 
 fn default_opacity() -> f64 {
@@ -134,6 +145,7 @@ impl Default for Config {
             opacity: DEFAULT_OPACITY,
             theme: Theme::default(),
             modules: Modules::default(),
+            updates: Updates::default(),
         }
     }
 }
