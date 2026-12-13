@@ -28,6 +28,8 @@ Artefatos em `apps/desktop/src-tauri/target/release/bundle`:
 - [ ] Testar `Ctrl+Space`, Esc e auto-close
 - [ ] Testar abertura de uma segunda instância
 - [ ] Testar temas editorial e vidro, opacidade e autostart
+- [ ] Desativar e reativar o módulo de notas em **Ajustes → Módulos** e confirmar que os dados permanecem
+- [ ] Abrir **Ajustes → Módulos** pelo botão **+** ao lado de **Em breve**
 - [ ] Criar/editar/excluir marcador e nota
 - [ ] Arquivar/desarquivar individual e em massa
 - [ ] Exportar um backup JSON, limpar os dados e importar de volta

@@ -3,8 +3,10 @@ import type { StorageDiagnostics } from "../../shared/storage/snapshot.repositor
 import { CheckIcon, ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "../../shared/ui/icons";
 import { isMarkerNameTaken } from "../markers/markers.schema";
 import type { Marker } from "../markers/markers.types";
+import { MODULE_DEFINITIONS, PLANNED_MODULES } from "../modules/modules.registry";
+import type { ModuleId } from "../modules/modules.types";
 import type { ImportResult, MarkerMutationResult, RestoreResult } from "../notes/useNotesData";
-import type { Settings, Side, Theme } from "./settings.types";
+import type { Settings, SettingsTab, Side, Theme } from "./settings.types";
 
 const THEMES: { id: Theme; label: string; hint: string }[] = [
   { id: "editorial", label: "Editorial", hint: "mono, réguas de 1px" },
@@ -18,7 +20,7 @@ type SettingsScreenProps = {
   customHeight: number | null;
   customWidth: number | null;
   theme: Theme;
-  initialTab: "general" | "notes";
+  initialTab: SettingsTab;
   markers: Marker[];
   onBack: () => void;
   onClose: () => void;
@@ -28,6 +30,7 @@ type SettingsScreenProps = {
   onApplyOpacity: (value: number, persist: boolean) => void;
   onApplyTheme: (theme: Theme) => void;
   onToggleAutostart: (enabled: boolean) => void;
+  onApplyModule: (module: ModuleId, enabled: boolean) => void;
   onAddMarker: (name: string, color: string) => MarkerMutationResult;
   onUpdateMarker: (id: string, name: string, color: string) => MarkerMutationResult;
   onRemoveMarker: (id: string) => void;
@@ -56,6 +59,7 @@ export function SettingsScreen({
   onApplyOpacity,
   onApplyTheme,
   onToggleAutostart,
+  onApplyModule,
   onAddMarker,
   onUpdateMarker,
   onRemoveMarker,
@@ -66,7 +70,7 @@ export function SettingsScreen({
   onOpenDataFolder,
   onConfirmAction,
 }: SettingsScreenProps) {
-  const [settingsTab, setSettingsTab] = useState<"general" | "notes">(initialTab);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(initialTab);
   const [newMarkerName, setNewMarkerName] = useState("");
   const [newMarkerColor, setNewMarkerColor] = useState("#b45a4f");
   const [editingMarker, setEditingMarker] = useState<string | null>(null);
@@ -250,7 +254,13 @@ export function SettingsScreen({
           </button>
           <div>
             <h1>Ajustes</h1>
-            <p>{settingsTab === "notes" ? "Marcadores das notas" : "Posição e monitor"}</p>
+            <p>
+              {settingsTab === "notes"
+                ? "Marcadores das notas"
+                : settingsTab === "modules"
+                  ? "Ativar e desativar módulos"
+                  : "Posição e monitor"}
+            </p>
           </div>
         </div>
         <div className="topbar-actions">
@@ -283,6 +293,15 @@ export function SettingsScreen({
           onClick={() => setSettingsTab("notes")}
         >
           Notas
+        </button>
+        <button
+          className="tab"
+          type="button"
+          data-active={settingsTab === "modules"}
+          aria-current={settingsTab === "modules" ? "page" : undefined}
+          onClick={() => setSettingsTab("modules")}
+        >
+          Módulos
         </button>
       </nav>
 
@@ -746,6 +765,50 @@ export function SettingsScreen({
 
           <p className="note">
             As mudanças são aplicadas na hora e salvas no <code>config.json</code>.
+          </p>
+        </div>
+
+        <div className="settings-group" data-group="modules">
+          <h2>Módulos ativos</h2>
+          <p className="note">
+            Ative apenas os módulos que você usa. Desativar um módulo não apaga os dados; eles
+            continuam salvos e voltam ao reativar.
+          </p>
+
+          {MODULE_DEFINITIONS.map((module) => {
+            const enabled = settings?.modules?.[module.id] ?? true;
+            return (
+              <button
+                key={module.id}
+                type="button"
+                className="toggle-row"
+                role="switch"
+                aria-checked={enabled}
+                onClick={() => onApplyModule(module.id, !enabled)}
+              >
+                <span className="monitor-main">
+                  <span className="monitor-label">{module.name}</span>
+                  <span className="monitor-size">{module.description}</span>
+                </span>
+                <span className="switch" data-on={enabled} />
+              </button>
+            );
+          })}
+
+          <h2>Próximos módulos</h2>
+          {PLANNED_MODULES.map((module) => (
+            <div key={module.id} className="module-planned">
+              <span className="monitor-main">
+                <span className="monitor-label">
+                  {module.name}
+                  <span className="module-badge">planejado</span>
+                </span>
+                <span className="monitor-size">{module.description}</span>
+              </span>
+            </div>
+          ))}
+          <p className="note">
+            Novos módulos serão registrados aqui e poderão ser ligados sem reinstalar o app.
           </p>
         </div>
       </div>

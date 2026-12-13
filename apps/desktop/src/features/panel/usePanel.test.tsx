@@ -19,6 +19,7 @@ vi.mock("../settings/settings.api", () => ({
     setSpan: vi.fn(),
     setOpacity: vi.fn(),
     setTheme: vi.fn(),
+    setModuleEnabled: vi.fn(),
     setAutostart: vi.fn(),
     quit: vi.fn(),
   },
@@ -41,11 +42,13 @@ const settings: Settings = {
   autostart: false,
   opacity: 0.94,
   theme: "editorial",
+  modules: { notes: true },
 };
 
 const getMock = vi.mocked(settingsApi.get);
 const stateMock = vi.mocked(settingsApi.state);
 const setThemeMock = vi.mocked(settingsApi.setTheme);
+const setModuleMock = vi.mocked(settingsApi.setModuleEnabled);
 const setOpacityMock = vi.mocked(settingsApi.setOpacity);
 const setAutostartMock = vi.mocked(settingsApi.setAutostart);
 const setPlacementMock = vi.mocked(settingsApi.setPlacement);
@@ -55,6 +58,7 @@ beforeEach(() => {
   getMock.mockResolvedValue(settings);
   stateMock.mockResolvedValue({ open: false, side: "right" });
   setThemeMock.mockResolvedValue(undefined);
+  setModuleMock.mockResolvedValue(undefined);
   setOpacityMock.mockResolvedValue(undefined);
   setAutostartMock.mockResolvedValue(true);
   setPlacementMock.mockResolvedValue(undefined);
@@ -87,6 +91,16 @@ describe("usePanel", () => {
     act(() => result.current.applyAutostart(true));
     expect(result.current.settings?.autostart).toBe(true);
     await waitFor(() => expect(setAutostartMock).toHaveBeenCalledWith(true));
+  });
+
+  it("alterna módulos de forma otimista", async () => {
+    const { result } = renderHook(() => usePanel());
+    await waitFor(() => expect(result.current.settings).not.toBeNull());
+
+    act(() => result.current.applyModuleEnabled("notes", false));
+
+    expect(result.current.settings?.modules.notes).toBe(false);
+    expect(setModuleMock).toHaveBeenCalledWith("notes", false);
   });
 
   it("aplica posição e monitor", async () => {

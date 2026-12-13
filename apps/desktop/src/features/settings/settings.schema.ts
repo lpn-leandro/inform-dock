@@ -32,4 +32,7 @@ export const settingsSchema = z.object({
   autostart: z.boolean(),
   opacity: z.number().min(0).max(1),
   theme: themeSchema,
+  modules: z.object({
+    notes: z.boolean(),
+  }),
 }) satisfies z.ZodType<Settings>;

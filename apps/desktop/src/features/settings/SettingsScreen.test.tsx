@@ -21,6 +21,7 @@ const settings: Settings = {
   autostart: false,
   opacity: 0.94,
   theme: "editorial",
+  modules: { notes: true },
 };
 
 function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScreen>> = {}) {
@@ -33,6 +34,7 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
     onApplyOpacity: vi.fn(),
     onApplyTheme: vi.fn(),
     onToggleAutostart: vi.fn(),
+    onApplyModule: vi.fn(),
     onAddMarker: vi.fn(() => ({
       ok: true as const,
       marker: { id: "m1", name: "Casa", color: "#ff0000" },
@@ -87,6 +89,20 @@ describe("SettingsScreen", () => {
     await user.click(screen.getByRole("button", { name: /Vidro escuro/ }));
 
     expect(handlers.onApplyTheme).toHaveBeenCalledWith("glass");
+  });
+
+  it("lista módulos e alterna o módulo de notas", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Módulos" }));
+
+    const toggle = screen.getByRole("switch", { name: /Notas/ });
+    expect(toggle).toHaveAttribute("aria-checked", "true");
+
+    await user.click(toggle);
+
+    expect(handlers.onApplyModule).toHaveBeenCalledWith("notes", false);
   });
 
   it("exporta o backup e mostra o caminho", async () => {

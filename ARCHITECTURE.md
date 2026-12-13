@@ -49,6 +49,8 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 - `apps/desktop/src/features/notes`: domínio das notas (`notes.types`, `notes.logic`, `notes.schema`,
   `useNotesData`) e componentes da tela principal.
 - `apps/desktop/src/features/markers`: tipo, schema e regras de marcadores.
+- `apps/desktop/src/features/modules`: registro dos módulos de topo, estado habilitado/desabilitado
+  e tela exibida quando nenhum módulo está ativo.
 - `apps/desktop/src/features/panel`: estado da janela (`usePanel`), gestos de redimensionar/mover
   (`PanelGrips`).
 - `apps/desktop/src/features/settings`: contrato IPC tipado (`settings.api`), schema e tela de ajustes.
@@ -57,6 +59,14 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 - `apps/desktop/src/shared/ui`: ícones e `ErrorBoundary`.
 - `apps/desktop/src/styles`: fontes, tokens, base e o tema de vidro. `apps/desktop/src/App.css`
   apenas importa as camadas.
+
+### Módulos
+
+Os módulos são registrados em `features/modules/modules.registry.ts` e persistidos em
+`config.json` (`modules.notes`). O backend valida o id antes de gravar, então novas
+entradas exigem registro explícito nos dois lados. Desativar um módulo não remove dados:
+a tela principal mostra um estado vazio com acesso a **Ajustes → Módulos**, e o botão
+**+** ao lado de **Em breve** abre essa mesma seção.
 
 ### Fluxo de dados das notas
 
@@ -95,7 +105,7 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 - `panel.rs`: estado do painel, hover, atalho global, animação de fechamento e polling.
 - `platform.rs`: cursor, monitores, área útil e posicionamento (Win32 + APIs Tauri).
 - `settings.rs`: monta o snapshot de configurações lido pela UI.
-- `config.rs`: modelo versionável do `config.json`, valores padrão e escrita atômica.
+- `config.rs`: modelo versionável do `config.json`, valores padrão, módulos e escrita atômica.
 - `db.rs`: schema versionado do SQLite, migrações com backup, escrita atômica de
   exportações, limites de importação, retenção, saneamento e diagnóstico/restauração.
 - `error.rs`: erro tipado (`thiserror`) serializável para o frontend.
@@ -109,6 +119,7 @@ instância existente e encerra o segundo processo.
 - [ADR 0002 — Frontend por features](adr/0002-feature-sliced-frontend.md)
 - [ADR 0003 — Janela única com hover e atalho](adr/0003-single-window-panel.md)
 - [ADR 0004 — Instância única, migrações e backup](adr/0004-single-instance-and-backup.md)
+- [ADR 0005 — Módulos ativáveis](adr/0005-modulos-ativaveis.md)
 
 ## Acessibilidade
 

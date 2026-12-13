@@ -130,6 +130,24 @@ pub fn set_theme(app: AppHandle, panel: State<'_, Panel>, theme: Theme) {
     persist_config(&app, &config);
 }
 
+/// Habilita/desabilita um módulo de topo. Módulos desconhecidos são recusados
+/// para que o `config.json` não acumule chaves inválidas.
+#[tauri::command]
+pub fn set_module_enabled(
+    app: AppHandle,
+    panel: State<'_, Panel>,
+    module: String,
+    enabled: bool,
+) -> Result<(), String> {
+    let mut config = panel.config.lock().unwrap();
+    match module.as_str() {
+        "notes" => config.modules.notes = enabled,
+        other => return Err(format!("módulo desconhecido: {other}")),
+    }
+    persist_config(&app, &config);
+    Ok(())
+}
+
 #[tauri::command]
 pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
     let manager = app.autolaunch();

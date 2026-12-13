@@ -2,7 +2,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;
 
-use crate::config::{Align, MonitorChoice, PanelHeight, Side, Theme};
+use crate::config::{Align, Modules, MonitorChoice, PanelHeight, Side, Theme};
 use crate::panel::{Panel, geometry};
 use crate::platform::{layout, pick_screen, primary_screen, screens};
 
@@ -42,6 +42,8 @@ pub struct Settings {
     pub opacity: f64,
     /// Tema visual em uso.
     pub theme: Theme,
+    /// Módulos de topo habilitados.
+    pub modules: Modules,
 }
 
 fn monitor_infos(app: &AppHandle) -> Vec<MonitorInfo> {
@@ -90,5 +92,6 @@ pub fn build_settings(app: &AppHandle, panel: &Panel) -> Settings {
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         opacity: config.opacity,
         theme: config.theme,
+        modules: config.modules,
     }
 }

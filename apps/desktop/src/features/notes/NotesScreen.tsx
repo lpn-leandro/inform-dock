@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatToday } from "../../shared/lib/date";
 import { ChevronRightIcon, GearIcon, MenuIcon, PlusIcon } from "../../shared/ui/icons";
 import type { Marker } from "../markers/markers.types";
+import type { SettingsTab } from "../settings/settings.types";
 import { BulkBar } from "./components/BulkBar";
 import { FilterControls } from "./components/FilterControls";
 import { MarkerPicker } from "./components/MarkerPicker";
@@ -34,7 +35,7 @@ type NotesScreenProps = {
   onSetArchived: (ids: Set<string>, archived: boolean) => void;
   onToggleArchive: (id: string) => void;
   onAssignMarker: (ids: Set<string>, markerId: string | null) => void;
-  onOpenSettings: (tab?: "general" | "notes") => void;
+  onOpenSettings: (tab?: SettingsTab) => void;
   onClose: () => void;
   onQuit: () => void;
 };
@@ -266,6 +267,15 @@ export function NotesScreen({
         </button>
         <button className="tab" type="button" disabled title="Em breve">
           Em breve
+        </button>
+        <button
+          className="tab-add"
+          type="button"
+          title="Gerenciar módulos"
+          aria-label="Gerenciar módulos"
+          onClick={() => onOpenSettings("modules")}
+        >
+          <PlusIcon />
         </button>
       </nav>
 

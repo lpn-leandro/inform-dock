@@ -23,6 +23,9 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   restauração do backup SQLite válido mais recente.
 - Acessibilidade: `inert` no painel fechado, focus trap no seletor de marcadores,
   `prefers-reduced-motion` e ajustes responsivos para telas pequenas.
+- Módulos ativáveis em **Ajustes → Módulos**, persistidos em `config.json`; módulo de
+  notas pode ser desligado sem apagar dados e o botão **+** ao lado de **Em breve** abre
+  a configuração de módulos.
 - `ErrorBoundary` na interface e logs estruturados no Rust.
 - Documentação de arquitetura, ADRs, contribuição, segurança e release.
 - CI no GitHub Actions para frontend e testes Rust, incluindo `cargo fmt` e `clippy`.

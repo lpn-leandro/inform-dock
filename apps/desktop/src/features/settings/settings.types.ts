@@ -1,8 +1,12 @@
+import type { ModuleSettings } from "../modules/modules.types";
+
 export type Side = "left" | "right" | "top" | "bottom";
 
 export type Align = "top" | "bottom";
 
 export type Theme = "editorial" | "glass";
+
+export type SettingsTab = "general" | "notes" | "modules";
 
 /** "cursor" | "primary" | "rightmost" | "leftmost" | índice do monitor */
 export type MonitorChoice = string | number;
@@ -36,6 +40,8 @@ export type Settings = {
   /** Opacidade do fundo do painel (0.4 a 1.0). */
   opacity: number;
   theme: Theme;
+  /** Módulos de topo habilitados. */
+  modules: ModuleSettings;
 };
 
 export type PanelState = {

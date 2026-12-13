@@ -1,19 +1,22 @@
 import { useCallback, useState } from "react";
+import { ModuleDisabledScreen } from "./features/modules/ModuleDisabledScreen";
+import { isModuleEnabled } from "./features/modules/modules.registry";
 import { NotesScreen } from "./features/notes/NotesScreen";
 import { useNotesData } from "./features/notes/useNotesData";
 import { PanelGrips } from "./features/panel/PanelGrips";
 import { usePanel } from "./features/panel/usePanel";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
+import type { SettingsTab } from "./features/settings/settings.types";
 import { logger } from "./shared/lib/logger";
 
 type View = "tasks" | "settings";
-type SettingsTab = "general" | "notes";
 
 export default function App() {
   const panel = usePanel();
   const notes = useNotesData();
   const [view, setView] = useState<View>("tasks");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const notesEnabled = isModuleEnabled(panel.settings?.modules, "notes");
 
   const { close, quit } = panel;
 
@@ -49,26 +52,30 @@ export default function App() {
         />
 
         <div className="screen" hidden={view !== "tasks"}>
-          <NotesScreen
-            active={view === "tasks"}
-            open={panel.open}
-            tasks={notes.tasks}
-            markers={notes.markers}
-            markersById={notes.markersById}
-            hydrated={notes.hydrated}
-            storageError={notes.storageError}
-            storageDegraded={notes.storageDegraded}
-            onAddNote={notes.addNote}
-            onToggleNote={notes.toggleNote}
-            onRemoveNotes={notes.removeNotes}
-            onSetDone={notes.setDone}
-            onSetArchived={notes.setArchived}
-            onToggleArchive={notes.toggleArchive}
-            onAssignMarker={notes.assignMarker}
-            onOpenSettings={openSettings}
-            onClose={handleClose}
-            onQuit={handleQuit}
-          />
+          {notesEnabled ? (
+            <NotesScreen
+              active={view === "tasks"}
+              open={panel.open}
+              tasks={notes.tasks}
+              markers={notes.markers}
+              markersById={notes.markersById}
+              hydrated={notes.hydrated}
+              storageError={notes.storageError}
+              storageDegraded={notes.storageDegraded}
+              onAddNote={notes.addNote}
+              onToggleNote={notes.toggleNote}
+              onRemoveNotes={notes.removeNotes}
+              onSetDone={notes.setDone}
+              onSetArchived={notes.setArchived}
+              onToggleArchive={notes.toggleArchive}
+              onAssignMarker={notes.assignMarker}
+              onOpenSettings={openSettings}
+              onClose={handleClose}
+              onQuit={handleQuit}
+            />
+          ) : (
+            <ModuleDisabledScreen onOpenSettings={openSettings} onClose={handleClose} />
+          )}
         </div>
 
         {view === "settings" && (
@@ -89,6 +96,7 @@ export default function App() {
             onApplyOpacity={panel.applyOpacity}
             onApplyTheme={panel.applyTheme}
             onToggleAutostart={panel.applyAutostart}
+            onApplyModule={panel.applyModuleEnabled}
             onAddMarker={notes.addMarker}
             onUpdateMarker={notes.updateMarker}
             onRemoveMarker={notes.removeMarker}

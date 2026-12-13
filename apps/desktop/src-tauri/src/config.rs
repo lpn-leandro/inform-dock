@@ -72,6 +72,24 @@ pub enum Theme {
     Glass,
 }
 
+/// Módulos de topo habilitados pelo usuário. Novos módulos entram aqui com
+/// `#[serde(default = "default_true")]` para não desligar recursos existentes.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Modules {
+    #[serde(default = "default_true")]
+    pub notes: bool,
+}
+
+fn default_true() -> bool {
+    true
+}
+
+impl Default for Modules {
+    fn default() -> Self {
+        Self { notes: true }
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Config {
     #[serde(default)]
@@ -95,6 +113,9 @@ pub struct Config {
     /// Tema visual: editorial ou glass.
     #[serde(default)]
     pub theme: Theme,
+    /// Módulos habilitados.
+    #[serde(default)]
+    pub modules: Modules,
 }
 
 fn default_opacity() -> f64 {
@@ -112,6 +133,7 @@ impl Default for Config {
             offset: 0.0,
             opacity: DEFAULT_OPACITY,
             theme: Theme::default(),
+            modules: Modules::default(),
         }
     }
 }
@@ -212,5 +234,18 @@ mod tests {
     fn clamps_opacity_in_config_defaults() {
         let config = Config::default();
         assert!(config.opacity >= MIN_OPACITY && config.opacity <= 1.0);
+    }
+
+    #[test]
+    fn modules_default_to_enabled_when_missing_from_config() {
+        let config: Config = serde_json::from_str("{\"theme\":\"glass\"}").expect("config");
+        assert!(config.modules.notes);
+    }
+
+    #[test]
+    fn reads_disabled_module_from_config() {
+        let config: Config =
+            serde_json::from_str("{\"modules\":{\"notes\":false}}").expect("config");
+        assert!(!config.modules.notes);
     }
 }

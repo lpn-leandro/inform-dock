@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { ModuleId } from "../modules/modules.types";
 import { settingsSchema } from "./settings.schema";
 import type {
   Align,
@@ -46,6 +47,10 @@ export const settingsApi = {
 
   setTheme(theme: Theme): Promise<void> {
     return invoke("set_theme", { theme });
+  },
+
+  setModuleEnabled(module: ModuleId, enabled: boolean): Promise<void> {
+    return invoke("set_module_enabled", { module, enabled });
   },
 
   setAutostart(enabled: boolean): Promise<boolean> {

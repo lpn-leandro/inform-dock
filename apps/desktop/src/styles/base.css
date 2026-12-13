@@ -412,6 +412,29 @@ button {
   cursor: default;
 }
 
+.tab-add {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 2px;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  transition:
+    color 0.14s ease,
+    background 0.14s ease;
+}
+
+.tab-add:hover {
+  color: var(--ink);
+  background: rgba(242, 242, 240, 0.06);
+}
+
+.tab-add svg {
+  width: 11px;
+  height: 11px;
+}
+
 /* ---------- compositor ---------- */
 
 .composer {
@@ -1093,11 +1116,9 @@ kbd {
   padding: 0 16px 24px;
 }
 
-.settings[data-tab="general"] .settings-group[data-group="notes"] {
-  display: none;
-}
-
-.settings[data-tab="notes"] .settings-group[data-group="general"] {
+.settings[data-tab="general"] .settings-group:not([data-group="general"]),
+.settings[data-tab="notes"] .settings-group:not([data-group="notes"]),
+.settings[data-tab="modules"] .settings-group:not([data-group="modules"]) {
   display: none;
 }
 
@@ -1119,7 +1140,8 @@ kbd {
 }
 
 .settings > .settings-group:first-child h2:first-child,
-.settings[data-tab="notes"] .settings-group[data-group="notes"] h2:first-child {
+.settings[data-tab="notes"] .settings-group[data-group="notes"] h2:first-child,
+.settings[data-tab="modules"] .settings-group[data-group="modules"] h2:first-child {
   margin-top: 0;
   padding-top: 14px;
   border-top: 0;
@@ -1544,6 +1566,42 @@ kbd {
 .switch[data-on="true"]::after {
   transform: translateX(14px);
   background: #0a0a0b;
+}
+
+.module-planned {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  opacity: 0.62;
+}
+
+.module-badge {
+  margin-left: 7px;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  font-size: 7.5px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.module-empty-action {
+  margin-top: 6px;
+  padding: 7px 12px;
+  border: 1px solid var(--line-strong);
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--ink);
+}
+
+.module-empty-action:hover {
+  background: var(--ink);
+  color: #0a0a0b;
 }
 
 /* ---------- alças de redimensionar ---------- */

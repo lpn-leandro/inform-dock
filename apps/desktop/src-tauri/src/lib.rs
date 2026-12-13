@@ -111,6 +111,7 @@ pub fn run() {
             commands::set_panel_span,
             commands::set_panel_opacity,
             commands::set_theme,
+            commands::set_module_enabled,
             commands::set_autostart,
             commands::app_quit,
             commands::storage_load,

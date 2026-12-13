@@ -2,6 +2,7 @@ import { listen } from "@tauri-apps/api/event";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { logger } from "../../shared/lib/logger";
+import type { ModuleId } from "../modules/modules.types";
 import { settingsApi } from "../settings/settings.api";
 import type {
   Align,
@@ -181,6 +182,19 @@ export function usePanel() {
     [refreshSettings],
   );
 
+  const applyModuleEnabled = useCallback(
+    (module: ModuleId, enabled: boolean) => {
+      setSettings((current) =>
+        current ? { ...current, modules: { ...current.modules, [module]: enabled } } : current,
+      );
+      settingsApi.setModuleEnabled(module, enabled).catch((error: unknown) => {
+        logger.error("Falha ao alterar o módulo.", error);
+        void refreshSettings();
+      });
+    },
+    [refreshSettings],
+  );
+
   const applyAutostart = useCallback(
     (enabled: boolean) => {
       setSettings((current) => (current ? { ...current, autostart: enabled } : current));
@@ -325,6 +339,7 @@ export function usePanel() {
     applyOpacity,
     applyTheme,
     applyAutostart,
+    applyModuleEnabled,
     beginSize,
     moveSize,
     endSize,
