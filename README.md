@@ -164,7 +164,16 @@ guardam a flag `archived` e não entram no progresso.
 O schema tem versão (`PRAGMA user_version`). Antes de aplicar uma migração, o app copia o
 banco para `info-desk.backup-v<versão>-<timestamp>.sqlite` na mesma pasta. Em
 **Ajustes → Geral → Dados** é possível **exportar** um backup JSON e **importar** em outro
-computador; a importação substitui as notas e marcadores atuais após confirmação.
+computador; a importação valida o arquivo, cria `info-desk.pre-import-<timestamp>.sqlite`
+e só então substitui as notas e marcadores atuais.
+
+A exportação JSON é atômica (arquivo temporário + rename) e a importação recusa arquivos
+acima de 16 MiB ou com mais de 10.000 notas/1.000 marcadores. O app mantém os 10 backups
+SQLite mais recentes e os 14 arquivos de log mais recentes.
+
+Se o banco não abrir, a interface avisa e oferece **Recuperar dados** nos Ajustes, com
+diagnóstico de integridade, abertura da pasta de dados e restauração do backup SQLite
+válido mais recente.
 
 Os dados são validados por schemas (zod) na leitura: registros inválidos são descartados
 sem apagar a lista inteira.

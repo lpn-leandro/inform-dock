@@ -3,12 +3,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serializeMarkers } from "../../features/markers/markers.schema";
 import { serializeNotes } from "../../features/notes/notes.schema";
 import {
+  confirmAction,
   exportSnapshot,
   INITIALIZED_STORAGE_KEY,
   importSnapshot,
+  loadDiagnostics,
   loadSnapshot,
   MARKERS_STORAGE_KEY,
   NOTES_STORAGE_KEY,
+  openDataFolder,
+  restoreSnapshot,
   saveSnapshot,
 } from "./snapshot.repository";
 
@@ -94,6 +98,8 @@ describe("loadSnapshot", () => {
 
     expect(snapshot.source).toBe("localStorage");
     expect(snapshot.notes[0].id).toBe("local");
+    expect(snapshot.degraded).toBe(true);
+    expect(snapshot.error).toContain("db offline");
   });
 });
 
@@ -129,25 +135,29 @@ describe("backup", () => {
   it("normaliza o snapshot importado", async () => {
     enableTauri();
     invokeMock.mockResolvedValue({
-      initialized: true,
-      notes: [
-        {
-          id: "n1",
-          title: "Importada",
-          done: false,
-          createdAt: 1,
-          markerId: "m1",
-          archived: false,
-        },
-      ],
-      markers: [{ id: "m1", name: "Casa", color: "#ff0000" }],
+      snapshot: {
+        initialized: true,
+        notes: [
+          {
+            id: "n1",
+            title: "Importada",
+            done: false,
+            createdAt: 1,
+            markerId: "m1",
+            archived: false,
+          },
+        ],
+        markers: [{ id: "m1", name: "Casa", color: "#ff0000" }],
+      },
+      backup: "C:\\dados\\info-desk.pre-import-1.sqlite",
     });
 
-    const snapshot = await importSnapshot();
+    const outcome = await importSnapshot();
 
-    expect(snapshot?.notes[0].title).toBe("Importada");
-    expect(snapshot?.markers[0].name).toBe("Casa");
-    expect(snapshot?.source).toBe("sqlite");
+    expect(outcome?.snapshot.notes[0].title).toBe("Importada");
+    expect(outcome?.snapshot.markers[0].name).toBe("Casa");
+    expect(outcome?.snapshot.source).toBe("sqlite");
+    expect(outcome?.backup).toContain("pre-import");
   });
 
   it("retorna null quando o usuário cancela a importação", async () => {
@@ -160,5 +170,66 @@ describe("backup", () => {
   it("recusa backup fora do aplicativo desktop", async () => {
     await expect(exportSnapshot()).rejects.toThrow("aplicativo desktop");
     await expect(importSnapshot()).rejects.toThrow("aplicativo desktop");
+  });
+});
+
+describe("recuperação", () => {
+  it("restaura o backup mais recente", async () => {
+    enableTauri();
+    invokeMock.mockResolvedValue({
+      snapshot: { initialized: true, notes: [], markers: [] },
+      restoredFrom: "info-desk.backup-v1-1.sqlite",
+      safetyBackup: "C:\\dados\\info-desk.before-restore-2.sqlite",
+    });
+
+    const outcome = await restoreSnapshot();
+
+    expect(invokeMock).toHaveBeenCalledWith("storage_restore_latest");
+    expect(outcome?.restoredFrom).toContain("backup-v1");
+    expect(outcome?.safetyBackup).toContain("before-restore");
+  });
+
+  it("carrega o diagnóstico do armazenamento", async () => {
+    enableTauri();
+    invokeMock.mockResolvedValue({
+      path: "C:\\dados\\info-desk.sqlite",
+      exists: true,
+      size: 4096,
+      schemaVersion: 1,
+      notes: 2,
+      markers: 1,
+      integrity: "ok",
+      backups: [],
+      error: null,
+    });
+
+    const diagnostics = await loadDiagnostics();
+
+    expect(invokeMock).toHaveBeenCalledWith("storage_diagnostics");
+    expect(diagnostics?.integrity).toBe("ok");
+    expect(diagnostics?.notes).toBe(2);
+  });
+
+  it("abre a pasta de dados no desktop", async () => {
+    enableTauri();
+    invokeMock.mockResolvedValue("C:\\dados");
+
+    await expect(openDataFolder()).resolves.toBe("C:\\dados");
+    expect(invokeMock).toHaveBeenCalledWith("storage_open_folder");
+  });
+
+  it("usa confirmação nativa no desktop e window.confirm fora dele", async () => {
+    enableTauri();
+    invokeMock.mockResolvedValue(true);
+    await expect(confirmAction("Título", "Mensagem")).resolves.toBe(true);
+    expect(invokeMock).toHaveBeenCalledWith("confirm_action", {
+      title: "Título",
+      message: "Mensagem",
+    });
+
+    disableTauri();
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    await expect(confirmAction("Título", "Mensagem")).resolves.toBe(false);
+    confirm.mockRestore();
   });
 });

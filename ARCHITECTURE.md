@@ -66,7 +66,10 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 3. Toda alteração atualiza o estado React e, após 250 ms, grava o snapshot completo.
 4. Registros inválidos são descartados por schema (zod) sem derrubar a lista inteira.
 5. **Ajustes → Geral → Dados** exporta/importa um backup JSON pelo diálogo nativo. A
-   importação substitui o snapshot inteiro em uma transação.
+   importação valida tamanho, contagem e registros, cria um backup SQLite
+   `info-desk.pre-import-<timestamp>.sqlite` e substitui o snapshot em uma transação.
+6. Se o carregamento do SQLite falhar, o repositório devolve `degraded: true` com o erro;
+   a UI mostra **Recuperar dados** e mantém o fallback `localStorage` ativo.
 
 ### Persistência
 
@@ -74,6 +77,12 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 - Schema versionado com `PRAGMA user_version`; migrações rodam em ordem e copiam o banco
   para `info-desk.backup-v<versão>-<timestamp>.sqlite` antes de evoluir.
 - Leitura e gravação usam `spawn_blocking` e `busy_timeout` para não travar a interface.
+- Exportação JSON atômica (temporário + rename) e importação limitada a 16 MiB,
+  10.000 notas e 1.000 marcadores.
+- Retenção: 10 backups SQLite (`info-desk.backup-*`, `pre-import-*`, `before-restore-*`)
+  e 14 arquivos de log diários.
+- Recuperação: diagnóstico de integridade, restauração do backup SQLite válido mais
+  recente (com `info-desk.before-restore-<timestamp>.sqlite`) e abertura da pasta de dados.
 - Desenvolvimento web/navegador: `localStorage` (`infodesk.tasks.v1`,
   `infodesk.markers.v1`, `infodesk.storage.initialized.v1`).
 - Configurações da janela: `%APPDATA%\com.panic.infodesk\config.json`, com escrita
@@ -81,14 +90,14 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 
 ## Backend Rust
 
-- `commands.rs`: única camada exposta ao frontend via `invoke`, incluindo exportação e
-  importação de backup com diálogo nativo.
+- `commands.rs`: única camada exposta ao frontend via `invoke`, incluindo backup,
+  importação, diagnóstico, restauração e confirmação nativa.
 - `panel.rs`: estado do painel, hover, atalho global, animação de fechamento e polling.
 - `platform.rs`: cursor, monitores, área útil e posicionamento (Win32 + APIs Tauri).
 - `settings.rs`: monta o snapshot de configurações lido pela UI.
 - `config.rs`: modelo versionável do `config.json`, valores padrão e escrita atômica.
-- `db.rs`: schema versionado do SQLite, migrações com backup, leitura, gravação
-  transacional e saneamento de backups importados.
+- `db.rs`: schema versionado do SQLite, migrações com backup, escrita atômica de
+  exportações, limites de importação, retenção, saneamento e diagnóstico/restauração.
 - `error.rs`: erro tipado (`thiserror`) serializável para o frontend.
 
 O app usa `tauri-plugin-single-instance`: abrir o executável de novo alterna o painel da
@@ -100,6 +109,14 @@ instância existente e encerra o segundo processo.
 - [ADR 0002 — Frontend por features](adr/0002-feature-sliced-frontend.md)
 - [ADR 0003 — Janela única com hover e atalho](adr/0003-single-window-panel.md)
 - [ADR 0004 — Instância única, migrações e backup](adr/0004-single-instance-and-backup.md)
+
+## Acessibilidade
+
+- O painel fechado usa `inert` além de `aria-hidden`, removendo o conteúdo do tab order.
+- O seletor de marcadores tem `role="dialog"`, focus trap com Tab/Shift+Tab e restaura o
+  foco ao elemento de origem ao fechar.
+- `prefers-reduced-motion` desliga as animações de respiração e as transições do painel.
+- Há ajustes responsivos para janelas estreitas (até 380 px) e baixas (até 460 px).
 
 ## Limites conhecidos
 

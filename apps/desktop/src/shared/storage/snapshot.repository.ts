@@ -21,12 +21,55 @@ export type StorageSnapshot = {
   legacy: boolean;
   source: "sqlite" | "localStorage";
   discarded: number;
+  degraded: boolean;
+  error: string | null;
+};
+
+export type BackupInfo = {
+  name: string;
+  path: string;
+  size: number;
+  modified: number;
+};
+
+export type StorageDiagnostics = {
+  path: string;
+  exists: boolean;
+  size: number;
+  schemaVersion: number | null;
+  notes: number | null;
+  markers: number | null;
+  integrity: string;
+  backups: BackupInfo[];
+  error: string | null;
+};
+
+export type ImportOutcome = {
+  snapshot: StorageSnapshot;
+  backup: string | null;
+};
+
+export type RestoreOutcome = {
+  snapshot: StorageSnapshot;
+  restoredFrom: string;
+  safetyBackup: string | null;
 };
 
 type RawSnapshot = {
   notes?: unknown;
   markers?: unknown;
   initialized?: boolean;
+};
+
+type RawImport = {
+  snapshot: RawSnapshot;
+  backup?: string | null;
+};
+
+type RawRestore = {
+  snapshot: RawSnapshot;
+  restoredFrom?: string;
+  safetyBackup?: string | null;
 };
 
 function isTauriRuntime(): boolean {
@@ -53,7 +96,7 @@ function readLegacy(): { notes: Task[]; markers: Marker[]; present: boolean; dis
   };
 }
 
-function loadLocalSnapshot(): StorageSnapshot {
+function loadLocalSnapshot(degraded = false, error: string | null = null): StorageSnapshot {
   const initialized = readLocalStorage(INITIALIZED_STORAGE_KEY) === "1";
   if (initialized) {
     const notes = parseNotes(readLocalStorage(NOTES_STORAGE_KEY));
@@ -65,6 +108,8 @@ function loadLocalSnapshot(): StorageSnapshot {
       legacy: false,
       source: "localStorage",
       discarded: notes.discarded + markers.discarded,
+      degraded,
+      error,
     };
   }
 
@@ -76,6 +121,8 @@ function loadLocalSnapshot(): StorageSnapshot {
     legacy: legacy.present,
     source: "localStorage",
     discarded: legacy.discarded,
+    degraded,
+    error,
   };
 }
 
@@ -93,6 +140,8 @@ export async function loadSnapshot(): Promise<StorageSnapshot> {
           legacy: false,
           source: "sqlite",
           discarded: notes.discarded + markers.discarded,
+          degraded: false,
+          error: null,
         };
       }
 
@@ -105,13 +154,32 @@ export async function loadSnapshot(): Promise<StorageSnapshot> {
         legacy: useLegacy,
         source: "sqlite",
         discarded: notes.discarded + markers.discarded + (useLegacy ? legacy.discarded : 0),
+        degraded: false,
+        error: null,
       };
     } catch (error) {
       logger.error("Falha ao carregar o banco SQLite; usando localStorage.", error);
+      const message = error instanceof Error ? error.message : String(error);
+      return loadLocalSnapshot(true, message);
     }
   }
 
   return loadLocalSnapshot();
+}
+
+function toStorageSnapshot(raw: RawSnapshot): StorageSnapshot {
+  const notes = normalizeNotes(raw.notes ?? []);
+  const markers = normalizeMarkers(raw.markers ?? []);
+  return {
+    notes: cleanReferences(notes.tasks, markers.markers),
+    markers: markers.markers,
+    initialized: raw.initialized ?? true,
+    legacy: false,
+    source: "sqlite",
+    discarded: notes.discarded + markers.discarded,
+    degraded: false,
+    error: null,
+  };
 }
 
 /** Exporta um backup JSON pelo diálogo nativo. Retorna o caminho salvo ou `null` se cancelado. */
@@ -123,24 +191,54 @@ export async function exportSnapshot(): Promise<string | null> {
 }
 
 /** Importa um backup JSON pelo diálogo nativo. Retorna `null` se o usuário cancelar. */
-export async function importSnapshot(): Promise<StorageSnapshot | null> {
+export async function importSnapshot(): Promise<ImportOutcome | null> {
   if (!isTauriRuntime()) {
     throw new Error("Importação disponível apenas no aplicativo desktop.");
   }
 
-  const raw = await invoke<RawSnapshot | null>("storage_import");
+  const raw = await invoke<RawImport | null>("storage_import");
   if (raw === null) return null;
 
-  const notes = normalizeNotes(raw.notes ?? []);
-  const markers = normalizeMarkers(raw.markers ?? []);
   return {
-    notes: cleanReferences(notes.tasks, markers.markers),
-    markers: markers.markers,
-    initialized: raw.initialized ?? true,
-    legacy: false,
-    source: "sqlite",
-    discarded: notes.discarded + markers.discarded,
+    snapshot: toStorageSnapshot(raw.snapshot),
+    backup: raw.backup ?? null,
   };
+}
+
+/** Restaura o backup SQLite válido mais recente da pasta de dados. */
+export async function restoreSnapshot(): Promise<RestoreOutcome | null> {
+  if (!isTauriRuntime()) {
+    throw new Error("Restauração disponível apenas no aplicativo desktop.");
+  }
+
+  const raw = await invoke<RawRestore | null>("storage_restore_latest");
+  if (raw === null) return null;
+
+  return {
+    snapshot: toStorageSnapshot(raw.snapshot),
+    restoredFrom: raw.restoredFrom ?? "backup",
+    safetyBackup: raw.safetyBackup ?? null,
+  };
+}
+
+export async function loadDiagnostics(): Promise<StorageDiagnostics | null> {
+  if (!isTauriRuntime()) return null;
+  return invoke<StorageDiagnostics>("storage_diagnostics");
+}
+
+export async function openDataFolder(): Promise<string> {
+  if (!isTauriRuntime()) {
+    throw new Error("A pasta de dados só existe no aplicativo desktop.");
+  }
+  return invoke<string>("storage_open_folder");
+}
+
+/** Confirmação com o diálogo nativo do sistema; usa `window.confirm` fora do desktop. */
+export async function confirmAction(title: string, message: string): Promise<boolean> {
+  if (!isTauriRuntime()) {
+    return window.confirm(message);
+  }
+  return invoke<boolean>("confirm_action", { title, message });
 }
 
 export async function saveSnapshot(notes: Task[], markers: Marker[]): Promise<void> {

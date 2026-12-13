@@ -34,7 +34,7 @@ export default function App() {
     <div className="shell" data-open={panel.open} data-side={panel.side} data-theme={panel.theme}>
       <div className="handle" aria-hidden="true" />
 
-      <section className="panel" aria-hidden={!panel.open}>
+      <section className="panel" aria-hidden={!panel.open} inert={!panel.open}>
         <PanelGrips
           side={panel.side}
           horizontal={panel.horizontal}
@@ -57,6 +57,7 @@ export default function App() {
             markersById={notes.markersById}
             hydrated={notes.hydrated}
             storageError={notes.storageError}
+            storageDegraded={notes.storageDegraded}
             onAddNote={notes.addNote}
             onToggleNote={notes.toggleNote}
             onRemoveNotes={notes.removeNotes}
@@ -93,6 +94,10 @@ export default function App() {
             onRemoveMarker={notes.removeMarker}
             onExportData={notes.exportData}
             onImportData={notes.importData}
+            onRestoreData={notes.restoreData}
+            onLoadDiagnostics={notes.getDiagnostics}
+            onOpenDataFolder={notes.revealDataFolder}
+            onConfirmAction={notes.confirm}
           />
         )}
       </section>

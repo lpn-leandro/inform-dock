@@ -43,7 +43,11 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
     })),
     onRemoveMarker: vi.fn(),
     onExportData: vi.fn(async () => "C:\\backup.json"),
-    onImportData: vi.fn(async () => ({ notes: 2, markers: 1 })),
+    onImportData: vi.fn(async () => ({ notes: 2, markers: 1, backup: null })),
+    onRestoreData: vi.fn(async () => null),
+    onLoadDiagnostics: vi.fn(async () => null),
+    onOpenDataFolder: vi.fn(async () => "C:\\dados"),
+    onConfirmAction: vi.fn(async () => true),
     ...overrides,
   };
 
@@ -97,25 +101,62 @@ describe("SettingsScreen", () => {
 
   it("confirma a importação e mostra o resumo", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
     const handlers = renderScreen();
 
     await user.click(screen.getByRole("button", { name: "Importar backup" }));
 
-    expect(confirm).toHaveBeenCalledOnce();
+    expect(handlers.onConfirmAction).toHaveBeenCalledOnce();
     expect(handlers.onImportData).toHaveBeenCalledOnce();
     expect(await screen.findByRole("status")).toHaveTextContent("2 nota(s) e 1 marcador(es)");
-    confirm.mockRestore();
   });
 
   it("não importa quando o usuário cancela", async () => {
     const user = userEvent.setup();
-    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
-    const handlers = renderScreen();
+    const handlers = renderScreen({ onConfirmAction: vi.fn(async () => false) });
 
     await user.click(screen.getByRole("button", { name: "Importar backup" }));
 
     expect(handlers.onImportData).not.toHaveBeenCalled();
-    confirm.mockRestore();
+  });
+
+  it("diagnostica o armazenamento", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen({
+      onLoadDiagnostics: vi.fn(async () => ({
+        path: "C:\\dados\\info-desk.sqlite",
+        exists: true,
+        size: 4096,
+        schemaVersion: 1,
+        notes: 3,
+        markers: 1,
+        integrity: "ok",
+        backups: [],
+        error: null,
+      })),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Diagnosticar dados" }));
+
+    expect(handlers.onLoadDiagnostics).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("status")).toHaveTextContent("ok");
+    expect(screen.getByRole("status")).toHaveTextContent("3 nota(s)");
+  });
+
+  it("restaura o backup mais recente após confirmação", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen({
+      onRestoreData: vi.fn(async () => ({
+        notes: 4,
+        markers: 2,
+        restoredFrom: "info-desk.pre-import-1.sqlite",
+        safetyBackup: null,
+      })),
+    });
+
+    await user.click(screen.getByRole("button", { name: "Restaurar backup anterior" }));
+
+    expect(handlers.onConfirmAction).toHaveBeenCalledOnce();
+    expect(handlers.onRestoreData).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("status")).toHaveTextContent("4 nota(s) e 2 marcador(es)");
   });
 });

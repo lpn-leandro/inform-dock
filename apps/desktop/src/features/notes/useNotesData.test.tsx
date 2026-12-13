@@ -2,9 +2,13 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { StorageSnapshot } from "../../shared/storage/snapshot.repository";
 import {
+  confirmAction,
   exportSnapshot,
   importSnapshot,
+  loadDiagnostics,
   loadSnapshot,
+  openDataFolder,
+  restoreSnapshot,
   saveSnapshot,
 } from "../../shared/storage/snapshot.repository";
 import { useNotesData } from "./useNotesData";
@@ -14,12 +18,20 @@ vi.mock("../../shared/storage/snapshot.repository", () => ({
   saveSnapshot: vi.fn(),
   exportSnapshot: vi.fn(),
   importSnapshot: vi.fn(),
+  restoreSnapshot: vi.fn(),
+  loadDiagnostics: vi.fn(),
+  openDataFolder: vi.fn(),
+  confirmAction: vi.fn(),
 }));
 
 const loadMock = vi.mocked(loadSnapshot);
 const saveMock = vi.mocked(saveSnapshot);
 const exportMock = vi.mocked(exportSnapshot);
 const importMock = vi.mocked(importSnapshot);
+const restoreMock = vi.mocked(restoreSnapshot);
+const diagnosticsMock = vi.mocked(loadDiagnostics);
+const openFolderMock = vi.mocked(openDataFolder);
+const confirmMock = vi.mocked(confirmAction);
 
 function snapshot(overrides: Partial<StorageSnapshot> = {}): StorageSnapshot {
   return {
@@ -32,6 +44,8 @@ function snapshot(overrides: Partial<StorageSnapshot> = {}): StorageSnapshot {
     legacy: false,
     source: "sqlite",
     discarded: 0,
+    degraded: false,
+    error: null,
     ...overrides,
   };
 }
@@ -41,6 +55,10 @@ beforeEach(() => {
   saveMock.mockReset();
   exportMock.mockReset();
   importMock.mockReset();
+  restoreMock.mockReset();
+  diagnosticsMock.mockReset();
+  openFolderMock.mockReset();
+  confirmMock.mockReset();
   saveMock.mockResolvedValue(undefined);
   loadMock.mockResolvedValue(snapshot());
 });
@@ -106,12 +124,13 @@ describe("useNotesData", () => {
 
   it("exporta e importa backups", async () => {
     exportMock.mockResolvedValue("C:\\backup.json");
-    importMock.mockResolvedValue(
-      snapshot({
+    importMock.mockResolvedValue({
+      snapshot: snapshot({
         notes: [{ id: "imported", title: "Importada", done: false, createdAt: 3 }],
         markers: [],
       }),
-    );
+      backup: "C:\\dados\\info-desk.pre-import-1.sqlite",
+    });
 
     const { result } = renderHook(() => useNotesData());
     await waitFor(() => expect(result.current.hydrated).toBe(true));
@@ -120,12 +139,73 @@ describe("useNotesData", () => {
       await expect(result.current.exportData()).resolves.toBe("C:\\backup.json");
     });
 
-    let summary: { notes: number; markers: number } | null = null;
+    let summary: { notes: number; markers: number; backup: string | null } | null = null;
     await act(async () => {
       summary = await result.current.importData();
     });
 
-    expect(summary).toEqual({ notes: 1, markers: 0 });
+    expect(summary).toEqual({
+      notes: 1,
+      markers: 0,
+      backup: "C:\\dados\\info-desk.pre-import-1.sqlite",
+    });
     expect(result.current.tasks.map((task) => task.id)).toEqual(["imported"]);
+  });
+
+  it("sinaliza estado degradado quando o banco falha", async () => {
+    loadMock.mockResolvedValue(
+      snapshot({
+        degraded: true,
+        error: "database disk image is malformed",
+        source: "localStorage",
+        notes: [{ id: "local", title: "Local", done: false, createdAt: 1 }],
+        markers: [],
+      }),
+    );
+
+    const { result } = renderHook(() => useNotesData());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    expect(result.current.storageDegraded).toBe(true);
+    expect(result.current.storageError).toContain("banco de dados");
+  });
+
+  it("restaura um backup e expõe diagnóstico e pasta de dados", async () => {
+    restoreMock.mockResolvedValue({
+      snapshot: snapshot({
+        notes: [{ id: "restored", title: "Restaurada", done: false, createdAt: 4 }],
+        markers: [],
+      }),
+      restoredFrom: "info-desk.backup-v1-1.sqlite",
+      safetyBackup: "C:\\dados\\info-desk.before-restore-2.sqlite",
+    });
+    diagnosticsMock.mockResolvedValue({
+      path: "C:\\dados\\info-desk.sqlite",
+      exists: true,
+      size: 4096,
+      schemaVersion: 1,
+      notes: 1,
+      markers: 0,
+      integrity: "ok",
+      backups: [],
+      error: null,
+    });
+    openFolderMock.mockResolvedValue("C:\\dados");
+    confirmMock.mockResolvedValue(true);
+
+    const { result } = renderHook(() => useNotesData());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    let restored: { notes: number; markers: number } | null = null;
+    await act(async () => {
+      restored = await result.current.restoreData();
+    });
+
+    expect(restored).toMatchObject({ notes: 1, markers: 0 });
+    expect(result.current.tasks.map((task) => task.id)).toEqual(["restored"]);
+
+    await expect(result.current.getDiagnostics()).resolves.toMatchObject({ integrity: "ok" });
+    await expect(result.current.revealDataFolder()).resolves.toBe("C:\\dados");
+    await expect(result.current.confirm("Título", "Mensagem")).resolves.toBe(true);
   });
 });

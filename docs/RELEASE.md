@@ -31,6 +31,12 @@ Artefatos em `apps/desktop/src-tauri/target/release/bundle`:
 - [ ] Criar/editar/excluir marcador e nota
 - [ ] Arquivar/desarquivar individual e em massa
 - [ ] Exportar um backup JSON, limpar os dados e importar de volta
+- [ ] Confirmar que a importação gerou `info-desk.pre-import-*.sqlite`
+- [ ] Testar **Diagnosticar dados**, **Abrir pasta de dados** e **Restaurar backup anterior**
+- [ ] Confirmar que `info-desk.backup-*` e logs antigos são removidos além da retenção
+- [ ] Navegar por teclado com painel fechado e confirmar que o foco não entra no conteúdo
+- [ ] Testar o seletor de marcadores com Tab/Shift+Tab e verificar o retorno do foco
+- [ ] Testar com `prefers-reduced-motion` ativo e em janela estreita/baixa
 - [ ] Confirmar que os dados sobrevivem a reiniciar o app
 - [ ] Atualizar `CHANGELOG.md` e a versão em `package.json`, `Cargo.toml` e `tauri.conf.json`
 

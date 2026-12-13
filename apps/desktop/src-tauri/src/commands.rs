@@ -1,6 +1,8 @@
+use std::path::Path;
+
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
-use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tracing::error;
 
 use crate::config::{
@@ -197,7 +199,7 @@ pub async fn storage_export(app: AppHandle) -> Result<Option<String>, String> {
 /// Abre o diálogo de abrir e substitui os dados atuais pelo backup escolhido.
 /// Retorna `None` quando o usuário cancela.
 #[tauri::command]
-pub async fn storage_import(app: AppHandle) -> Result<Option<db::LoadedSnapshot>, String> {
+pub async fn storage_import(app: AppHandle) -> Result<Option<db::ImportOutcome>, String> {
     let dialog_app = app.clone();
     let selected = tauri::async_runtime::spawn_blocking(move || {
         dialog_app
@@ -220,6 +222,72 @@ pub async fn storage_import(app: AppHandle) -> Result<Option<db::LoadedSnapshot>
     .await
     .map_err(|err| err.to_string())?
     .map(Some)
+}
+
+#[tauri::command]
+pub async fn storage_diagnostics(app: AppHandle) -> Result<db::StorageDiagnostics, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        db::diagnostics(&app).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+pub async fn storage_restore_latest(app: AppHandle) -> Result<Option<db::RestoreOutcome>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        db::restore_latest(&app).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+pub fn storage_open_folder(app: AppHandle) -> Result<String, String> {
+    let dir = db::data_dir(&app).map_err(|err| err.to_string())?;
+    open_in_file_manager(&dir).map_err(|err| err.to_string())?;
+    Ok(dir.display().to_string())
+}
+
+#[tauri::command]
+pub async fn confirm_action(
+    app: AppHandle,
+    title: String,
+    message: String,
+) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        app.dialog()
+            .message(message)
+            .title(title)
+            .buttons(MessageDialogButtons::OkCancel)
+            .blocking_show()
+    })
+    .await
+    .map_err(|err| err.to_string())
+}
+
+fn open_in_file_manager(path: &Path) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("explorer")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(path)
+            .spawn()
+            .map(|_| ())
+    }
 }
 
 fn persist_config(app: &AppHandle, config: &Config) {

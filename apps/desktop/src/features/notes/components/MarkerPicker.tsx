@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { CloseIcon } from "../../../shared/ui/icons";
 import type { Marker } from "../../markers/markers.types";
 
@@ -11,6 +12,9 @@ type MarkerPickerProps = {
   onManage: () => void;
 };
 
+const FOCUSABLE =
+  'button:not([disabled]), [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
 export function MarkerPicker({
   mode,
   selectedCount,
@@ -20,6 +24,46 @@ export function MarkerPicker({
   onClose,
   onManage,
 }: MarkerPickerProps) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const dialog = dialogRef.current;
+    const focusFirst = () => {
+      const first = dialog?.querySelector<HTMLElement>(FOCUSABLE);
+      first?.focus();
+    };
+    focusFirst();
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Tab" || !dialog) return;
+      const items = Array.from(dialog.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (item) => item.offsetParent !== null,
+      );
+      if (items.length === 0) {
+        event.preventDefault();
+        dialog.focus();
+        return;
+      }
+      const first = items[0];
+      const last = items[items.length - 1];
+      const current = document.activeElement;
+      if (event.shiftKey && (current === first || !dialog.contains(current))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (current === last || !dialog.contains(current))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      previous?.focus();
+    };
+  }, []);
+
   return (
     <div className="picker-backdrop">
       <button
@@ -28,7 +72,14 @@ export function MarkerPicker({
         aria-label="Fechar seleção de marcador"
         onClick={onClose}
       />
-      <div className="picker" role="dialog" aria-modal="true" aria-label="Escolher marcador">
+      <div
+        ref={dialogRef}
+        className="picker"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Escolher marcador"
+        tabIndex={-1}
+      >
         <div className="picker-head">
           <span className="picker-title">
             {mode === "bulk"

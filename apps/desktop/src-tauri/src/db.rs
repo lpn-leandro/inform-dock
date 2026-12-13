@@ -1,10 +1,13 @@
 use std::collections::HashSet;
+use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use rusqlite::{Connection, params};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
+use tracing::warn;
 
 use crate::error::{AppError, AppResult};
 
@@ -32,6 +35,24 @@ CREATE TABLE IF NOT EXISTS markers (
 "];
 
 const BACKUP_VERSION: u32 = 1;
+
+/// Limites defensivos para arquivos de backup importados.
+const MAX_IMPORT_BYTES: u64 = 16 * 1024 * 1024;
+const MAX_IMPORT_NOTES: usize = 10_000;
+const MAX_IMPORT_MARKERS: usize = 1_000;
+const MAX_NOTE_TITLE_CHARS: usize = 10_000;
+const MAX_ID_CHARS: usize = 256;
+/// Quantidade de backups automáticos mantidos na pasta de dados.
+const MAX_BACKUPS: usize = 10;
+
+/// Serializa leituras, gravações, importação e restauração do SQLite.
+static DB_LOCK: Mutex<()> = Mutex::new(());
+
+fn lock_db() -> MutexGuard<'static, ()> {
+    DB_LOCK
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -74,31 +95,144 @@ pub struct BackupSnapshot {
     pub markers: Vec<StoredMarker>,
 }
 
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportOutcome {
+    pub snapshot: LoadedSnapshot,
+    pub backup: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BackupInfo {
+    pub name: String,
+    pub path: String,
+    pub size: u64,
+    pub modified: u64,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RestoreOutcome {
+    pub snapshot: LoadedSnapshot,
+    pub restored_from: String,
+    pub safety_backup: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StorageDiagnostics {
+    pub path: String,
+    pub exists: bool,
+    pub size: u64,
+    pub schema_version: Option<i64>,
+    pub notes: Option<i64>,
+    pub markers: Option<i64>,
+    pub integrity: String,
+    pub backups: Vec<BackupInfo>,
+    pub error: Option<String>,
+}
+
 fn backup_version() -> u32 {
     BACKUP_VERSION
 }
 
-fn db_path(app: &AppHandle) -> AppResult<PathBuf> {
+fn timestamp() -> u128 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_millis())
+        .unwrap_or(0)
+}
+
+pub fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
     let dir = app
         .path()
         .app_data_dir()
         .map_err(|err| AppError::Storage(format!("diretório de dados indisponível: {err}")))?;
-    std::fs::create_dir_all(&dir)?;
-    Ok(dir.join("info-desk.sqlite"))
+    fs::create_dir_all(&dir)?;
+    Ok(dir)
 }
 
-/// Copia o banco antes de aplicar uma migração. O backup fica ao lado do banco
-/// com a versão de origem e o instante da cópia no nome.
-fn backup_before_migration(path: &Path, from_version: i64) -> AppResult<()> {
-    if !path.exists() {
-        return Ok(());
-    }
-    let stamp = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
+fn db_path(app: &AppHandle) -> AppResult<PathBuf> {
+    Ok(data_dir(app)?.join("info-desk.sqlite"))
+}
+
+fn is_backup_name(name: &str) -> bool {
+    (name.starts_with("info-desk.backup-")
+        || name.starts_with("info-desk.pre-import-")
+        || name.starts_with("info-desk.before-restore-"))
+        && name.ends_with(".sqlite")
+}
+
+fn modified_secs(metadata: &fs::Metadata) -> u64 {
+    metadata
+        .modified()
+        .ok()
+        .and_then(|time| time.duration_since(UNIX_EPOCH).ok())
         .map(|duration| duration.as_secs())
-        .unwrap_or(0);
-    let backup = path.with_file_name(format!("info-desk.backup-v{from_version}-{stamp}.sqlite"));
-    std::fs::copy(path, backup)?;
+        .unwrap_or(0)
+}
+
+fn list_backups(dir: &Path) -> Vec<BackupInfo> {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return Vec::new();
+    };
+
+    let mut backups = entries
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let name = entry.file_name().to_string_lossy().to_string();
+            if !is_backup_name(&name) {
+                return None;
+            }
+            let metadata = entry.metadata().ok()?;
+            Some(BackupInfo {
+                name,
+                path: entry.path().display().to_string(),
+                size: metadata.len(),
+                modified: modified_secs(&metadata),
+            })
+        })
+        .collect::<Vec<_>>();
+
+    backups.sort_by(|a, b| {
+        b.modified
+            .cmp(&a.modified)
+            .then_with(|| b.name.cmp(&a.name))
+    });
+    backups
+}
+
+/// Mantém apenas os `keep` backups mais recentes. Erros individuais são
+/// registrados e não impedem a operação principal.
+fn prune_backups(dir: &Path, keep: usize) -> usize {
+    let mut removed = 0;
+    for backup in list_backups(dir).into_iter().skip(keep) {
+        match fs::remove_file(&backup.path) {
+            Ok(()) => removed += 1,
+            Err(err) => warn!(error = %err, "falha ao remover backup antigo"),
+        }
+    }
+    removed
+}
+
+/// Copia o banco atual para um backup nomeado e aplica a retenção.
+fn copy_to_backup(path: &Path, prefix: &str) -> AppResult<Option<PathBuf>> {
+    if !path.exists() {
+        return Ok(None);
+    }
+    let Some(dir) = path.parent() else {
+        return Err(AppError::Storage("caminho do banco sem diretório".into()));
+    };
+    let backup = dir.join(format!("{prefix}-{}.sqlite", timestamp()));
+    fs::copy(path, &backup)?;
+    prune_backups(dir, MAX_BACKUPS);
+    Ok(Some(backup))
+}
+
+/// Copia o banco antes de aplicar uma migração.
+fn backup_before_migration(path: &Path, from_version: i64) -> AppResult<()> {
+    copy_to_backup(path, &format!("info-desk.backup-v{from_version}"))?;
     Ok(())
 }
 
@@ -137,7 +271,7 @@ fn open(app: &AppHandle) -> AppResult<Connection> {
     Ok(connection)
 }
 
-pub fn load(app: &AppHandle) -> AppResult<LoadedSnapshot> {
+fn load_inner(app: &AppHandle) -> AppResult<LoadedSnapshot> {
     let connection = open(app)?;
     let initialized = connection
         .query_row(
@@ -183,9 +317,19 @@ pub fn load(app: &AppHandle) -> AppResult<LoadedSnapshot> {
     })
 }
 
-pub fn save(app: &AppHandle, snapshot: &StorageSnapshot) -> AppResult<()> {
+pub fn load(app: &AppHandle) -> AppResult<LoadedSnapshot> {
+    let _guard = lock_db();
+    load_inner(app)
+}
+
+fn save_inner(app: &AppHandle, snapshot: &StorageSnapshot) -> AppResult<()> {
     let mut connection = open(app)?;
     write_snapshot(&mut connection, snapshot)
+}
+
+pub fn save(app: &AppHandle, snapshot: &StorageSnapshot) -> AppResult<()> {
+    let _guard = lock_db();
+    save_inner(app, snapshot)
 }
 
 fn write_snapshot(connection: &mut Connection, snapshot: &StorageSnapshot) -> AppResult<()> {
@@ -234,6 +378,29 @@ fn is_hex_color(value: &str) -> bool {
         && value[1..].bytes().all(|byte| byte.is_ascii_hexdigit())
 }
 
+fn check_import_limits(notes: usize, markers: usize) -> AppResult<()> {
+    if notes > MAX_IMPORT_NOTES {
+        return Err(AppError::Storage(format!(
+            "backup contém notas demais ({notes}; máximo {MAX_IMPORT_NOTES})"
+        )));
+    }
+    if markers > MAX_IMPORT_MARKERS {
+        return Err(AppError::Storage(format!(
+            "backup contém marcadores demais ({markers}; máximo {MAX_IMPORT_MARKERS})"
+        )));
+    }
+    Ok(())
+}
+
+fn check_import_size(size: u64) -> AppResult<()> {
+    if size > MAX_IMPORT_BYTES {
+        return Err(AppError::Storage(format!(
+            "backup grande demais ({size} bytes; máximo {MAX_IMPORT_BYTES})"
+        )));
+    }
+    Ok(())
+}
+
 /// Normaliza o backup antes de importar: falha em vez de descartar registros
 /// silenciosamente e limpa referências a marcadores que não existem.
 pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
@@ -243,6 +410,7 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
             backup.version
         )));
     }
+    check_import_limits(backup.notes.len(), backup.markers.len())?;
 
     let mut marker_ids = HashSet::new();
     let mut markers = Vec::with_capacity(backup.markers.len());
@@ -252,6 +420,11 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
         if id.is_empty() || name.is_empty() {
             return Err(AppError::Storage(
                 "backup contém marcador sem id ou nome".into(),
+            ));
+        }
+        if id.chars().count() > MAX_ID_CHARS {
+            return Err(AppError::Storage(
+                "backup contém marcador com id longo demais".into(),
             ));
         }
         if name.chars().count() > 40 {
@@ -284,6 +457,16 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
                 "backup contém nota sem id ou título".into(),
             ));
         }
+        if id.chars().count() > MAX_ID_CHARS {
+            return Err(AppError::Storage(
+                "backup contém nota com id longo demais".into(),
+            ));
+        }
+        if title.chars().count() > MAX_NOTE_TITLE_CHARS {
+            return Err(AppError::Storage(format!(
+                "backup contém nota com título longo demais: {id}"
+            )));
+        }
         if note.created_at < 0 {
             return Err(AppError::Storage(format!(
                 "backup contém nota com data inválida: {id}"
@@ -293,13 +476,20 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
             .marker_id
             .map(|marker| marker.trim().to_string())
             .filter(|marker| !marker.is_empty());
+        if note
+            .marker_id
+            .as_ref()
+            .is_some_and(|marker| marker.chars().count() > MAX_ID_CHARS)
+        {
+            return Err(AppError::Storage(format!(
+                "backup contém nota com marcador inválido: {id}"
+            )));
+        }
         if !note_ids.insert(id.clone()) {
             return Err(AppError::Storage(format!(
                 "backup contém nota duplicada: {id}"
             )));
         }
-        note.id = id;
-        note.title = title;
         if note
             .marker_id
             .as_ref()
@@ -307,33 +497,158 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
         {
             note.marker_id = None;
         }
+        note.id = id;
+        note.title = title;
         notes.push(note);
     }
 
     Ok(StorageSnapshot { notes, markers })
 }
 
+fn write_atomic(path: &Path, text: &str) -> AppResult<()> {
+    if let Some(dir) = path.parent().filter(|dir| !dir.as_os_str().is_empty()) {
+        fs::create_dir_all(dir)?;
+    }
+    let temp = path.with_file_name(format!(
+        ".{}.{}.tmp",
+        path.file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("backup.json"),
+        std::process::id()
+    ));
+    let result = fs::write(&temp, text).and_then(|()| fs::rename(&temp, path));
+    if let Err(err) = result {
+        let _ = fs::remove_file(&temp);
+        return Err(err.into());
+    }
+    Ok(())
+}
+
 pub fn export_to(app: &AppHandle, target: &Path) -> AppResult<usize> {
-    let snapshot = load(app)?;
+    let _guard = lock_db();
+    let snapshot = load_inner(app)?;
     let backup = BackupSnapshot {
         version: BACKUP_VERSION,
         notes: snapshot.notes,
         markers: snapshot.markers,
     };
     let text = serde_json::to_string_pretty(&backup)?;
-    if let Some(dir) = target.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    std::fs::write(target, text)?;
+    write_atomic(target, &text)?;
     Ok(backup.notes.len())
 }
 
-pub fn import_from(app: &AppHandle, source: &Path) -> AppResult<LoadedSnapshot> {
-    let text = std::fs::read_to_string(source)?;
+pub fn import_from(app: &AppHandle, source: &Path) -> AppResult<ImportOutcome> {
+    let _guard = lock_db();
+    let metadata = fs::metadata(source)?;
+    check_import_size(metadata.len())?;
+    let text = fs::read_to_string(source)?;
+    check_import_size(text.len() as u64)?;
     let backup = serde_json::from_str::<BackupSnapshot>(&text)?;
     let snapshot = sanitize_backup(backup)?;
-    save(app, &snapshot)?;
-    load(app)
+
+    let path = db_path(app)?;
+    let pre_import = copy_to_backup(&path, "info-desk.pre-import")?;
+    save_inner(app, &snapshot)?;
+    let loaded = load_inner(app)?;
+
+    Ok(ImportOutcome {
+        snapshot: loaded,
+        backup: pre_import.map(|path| path.display().to_string()),
+    })
+}
+
+fn validate_sqlite(path: &Path) -> bool {
+    let Ok(connection) = Connection::open(path) else {
+        return false;
+    };
+    let Ok(integrity) =
+        connection.query_row("PRAGMA integrity_check", [], |row| row.get::<_, String>(0))
+    else {
+        return false;
+    };
+    integrity == "ok"
+        && connection
+            .query_row("SELECT COUNT(*) FROM notes", [], |row| row.get::<_, i64>(0))
+            .is_ok()
+        && connection
+            .query_row("SELECT COUNT(*) FROM markers", [], |row| {
+                row.get::<_, i64>(0)
+            })
+            .is_ok()
+}
+
+pub fn restore_latest(app: &AppHandle) -> AppResult<Option<RestoreOutcome>> {
+    let _guard = lock_db();
+    let dir = data_dir(app)?;
+    let backups = list_backups(&dir);
+    let Some(chosen) = backups
+        .into_iter()
+        .find(|backup| validate_sqlite(Path::new(&backup.path)))
+    else {
+        return Ok(None);
+    };
+
+    let target = db_path(app)?;
+    let safety = copy_to_backup(&target, "info-desk.before-restore")?;
+    fs::copy(&chosen.path, &target)?;
+    let snapshot = load_inner(app)?;
+    prune_backups(&dir, MAX_BACKUPS);
+
+    Ok(Some(RestoreOutcome {
+        snapshot,
+        restored_from: chosen.name,
+        safety_backup: safety.map(|path| path.display().to_string()),
+    }))
+}
+
+fn inspect_database(path: &Path) -> AppResult<(i64, String, i64, i64)> {
+    let connection = Connection::open(path)?;
+    connection.busy_timeout(Duration::from_secs(3))?;
+    let schema_version = connection.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+    let integrity = connection.query_row("PRAGMA integrity_check", [], |row| row.get(0))?;
+    let notes = connection.query_row("SELECT COUNT(*) FROM notes", [], |row| row.get(0))?;
+    let markers = connection.query_row("SELECT COUNT(*) FROM markers", [], |row| row.get(0))?;
+    Ok((schema_version, integrity, notes, markers))
+}
+
+pub fn diagnostics(app: &AppHandle) -> AppResult<StorageDiagnostics> {
+    let _guard = lock_db();
+    let dir = data_dir(app)?;
+    let path = dir.join("info-desk.sqlite");
+    let exists = path.exists();
+    let mut result = StorageDiagnostics {
+        path: path.display().to_string(),
+        exists,
+        size: 0,
+        schema_version: None,
+        notes: None,
+        markers: None,
+        integrity: "banco ainda não criado".into(),
+        backups: list_backups(&dir),
+        error: None,
+    };
+
+    if !exists {
+        return Ok(result);
+    }
+
+    result.size = fs::metadata(&path)
+        .map(|metadata| metadata.len())
+        .unwrap_or(0);
+    match inspect_database(&path) {
+        Ok((schema_version, integrity, notes, markers)) => {
+            result.schema_version = Some(schema_version);
+            result.integrity = integrity;
+            result.notes = Some(notes);
+            result.markers = Some(markers);
+        }
+        Err(err) => {
+            result.integrity = "falha ao inspecionar".into();
+            result.error = Some(err.to_string());
+        }
+    }
+
+    Ok(result)
 }
 
 #[cfg(test)]
@@ -380,22 +695,78 @@ mod tests {
         let connection = Connection::open(&path).expect("reopen");
         migrate(&connection, Some(&path)).expect("migrate");
 
-        let backups = std::fs::read_dir(dir.path())
-            .expect("read dir")
-            .filter_map(|entry| entry.ok())
-            .filter(|entry| {
-                entry
-                    .file_name()
-                    .to_string_lossy()
-                    .starts_with("info-desk.backup-")
-            })
-            .count();
-        assert_eq!(backups, 1);
+        let backups = list_backups(dir.path());
+        assert_eq!(backups.len(), 1);
 
         let count: i64 = connection
             .query_row("SELECT COUNT(*) FROM notes", [], |row| row.get(0))
             .expect("count");
         assert_eq!(count, 1);
+    }
+
+    #[test]
+    fn keeps_only_the_most_recent_backups() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for index in 0..5 {
+            fs::write(
+                dir.path()
+                    .join(format!("info-desk.pre-import-{index}.sqlite")),
+                b"backup",
+            )
+            .expect("write");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        fs::write(dir.path().join("outro.sqlite"), b"nao e backup").expect("write");
+
+        let removed = prune_backups(dir.path(), 2);
+
+        assert_eq!(removed, 3);
+        assert_eq!(list_backups(dir.path()).len(), 2);
+        assert!(dir.path().join("outro.sqlite").exists());
+    }
+
+    #[test]
+    fn rejects_backups_over_the_size_limit() {
+        assert!(check_import_size(MAX_IMPORT_BYTES).is_ok());
+        assert!(check_import_size(MAX_IMPORT_BYTES + 1).is_err());
+    }
+
+    #[test]
+    fn rejects_backups_over_the_count_limit() {
+        assert!(check_import_limits(1, 1).is_ok());
+        assert!(check_import_limits(MAX_IMPORT_NOTES + 1, 0).is_err());
+        assert!(check_import_limits(0, MAX_IMPORT_MARKERS + 1).is_err());
+    }
+
+    #[test]
+    fn writes_export_atomically() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("backup.json");
+
+        write_atomic(&path, "{\"version\":1}").expect("first write");
+        write_atomic(&path, "{\"version\":2}").expect("replace");
+
+        assert_eq!(fs::read_to_string(&path).expect("read"), "{\"version\":2}");
+        assert!(
+            !dir.path()
+                .join(format!(".backup.json.{}.tmp", std::process::id()))
+                .exists()
+        );
+    }
+
+    #[test]
+    fn validates_sqlite_backups() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let valid = dir.path().join("valid.sqlite");
+        {
+            let connection = Connection::open(&valid).expect("open");
+            connection.execute_batch(MIGRATIONS[0]).expect("schema");
+        }
+        let corrupt = dir.path().join("corrupt.sqlite");
+        fs::write(&corrupt, b"nao e um banco").expect("write");
+
+        assert!(validate_sqlite(&valid));
+        assert!(!validate_sqlite(&corrupt));
     }
 
     #[test]

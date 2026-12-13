@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { logger } from "../../shared/lib/logger";
+import type { StorageDiagnostics } from "../../shared/storage/snapshot.repository";
 import {
+  confirmAction,
   exportSnapshot,
   importSnapshot,
+  loadDiagnostics,
   loadSnapshot,
+  openDataFolder,
+  restoreSnapshot,
   saveSnapshot,
 } from "../../shared/storage/snapshot.repository";
 import { isMarkerNameTaken, markerSchema } from "../markers/markers.schema";
@@ -12,7 +17,13 @@ import { seedNotes } from "./notes.seed";
 import type { Task } from "./notes.types";
 
 export type MarkerMutationResult = { ok: true; marker: Marker } | { ok: false; error: string };
-export type ImportResult = { notes: number; markers: number };
+export type ImportResult = { notes: number; markers: number; backup: string | null };
+export type RestoreResult = {
+  notes: number;
+  markers: number;
+  restoredFrom: string;
+  safetyBackup: string | null;
+};
 
 const SAVE_DEBOUNCE_MS = 250;
 
@@ -21,6 +32,7 @@ export function useNotesData() {
   const [markers, setMarkers] = useState<Marker[]>([]);
   const [hydrated, setHydrated] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
+  const [storageDegraded, setStorageDegraded] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -32,6 +44,12 @@ export function useNotesData() {
         setTasks(nextNotes);
         setMarkers(snapshot.markers);
         setHydrated(true);
+        setStorageDegraded(snapshot.degraded);
+        if (snapshot.degraded) {
+          setStorageError(
+            "O banco de dados não pôde ser aberto. Os dados foram carregados do armazenamento local. Abra os Ajustes para diagnosticar ou restaurar um backup.",
+          );
+        }
         if (snapshot.discarded > 0) {
           logger.warn(`${snapshot.discarded} registro(s) inválido(s) descartado(s).`);
         }
@@ -39,7 +57,10 @@ export function useNotesData() {
       .catch((error: unknown) => {
         if (cancelled) return;
         logger.error("Falha ao carregar notas.", error);
-        setStorageError("Não foi possível carregar as notas. Usando dados iniciais.");
+        setStorageDegraded(true);
+        setStorageError(
+          "Não foi possível carregar as notas. Usando dados iniciais. Abra os Ajustes para diagnosticar o armazenamento.",
+        );
         setTasks(seedNotes());
         setMarkers([]);
         setHydrated(true);
@@ -54,7 +75,7 @@ export function useNotesData() {
     if (!hydrated) return;
     const timer = window.setTimeout(() => {
       saveSnapshot(tasks, markers)
-        .then(() => setStorageError(null))
+        .then(() => setStorageError((current) => (storageDegraded ? current : null)))
         .catch((error: unknown) => {
           logger.error("Falha ao salvar notas.", error);
           setStorageError("Não foi possível salvar as notas. Verifique o armazenamento.");
@@ -62,7 +83,7 @@ export function useNotesData() {
     }, SAVE_DEBOUNCE_MS);
 
     return () => window.clearTimeout(timer);
-  }, [tasks, markers, hydrated]);
+  }, [tasks, markers, hydrated, storageDegraded]);
 
   const addNote = useCallback((title: string) => {
     const trimmed = title.trim();
@@ -145,15 +166,49 @@ export function useNotesData() {
   }, []);
 
   const importData = useCallback(async (): Promise<ImportResult | null> => {
-    const snapshot = await importSnapshot();
-    if (snapshot === null) return null;
+    const outcome = await importSnapshot();
+    if (outcome === null) return null;
+    const { snapshot } = outcome;
     setTasks(snapshot.notes);
     setMarkers(snapshot.markers);
     setStorageError(null);
+    setStorageDegraded(false);
     if (snapshot.discarded > 0) {
       logger.warn(`${snapshot.discarded} registro(s) inválido(s) descartado(s) no backup.`);
     }
-    return { notes: snapshot.notes.length, markers: snapshot.markers.length };
+    return {
+      notes: snapshot.notes.length,
+      markers: snapshot.markers.length,
+      backup: outcome.backup,
+    };
+  }, []);
+
+  const restoreData = useCallback(async (): Promise<RestoreResult | null> => {
+    const outcome = await restoreSnapshot();
+    if (outcome === null) return null;
+    const { snapshot } = outcome;
+    setTasks(snapshot.notes);
+    setMarkers(snapshot.markers);
+    setStorageError(null);
+    setStorageDegraded(false);
+    return {
+      notes: snapshot.notes.length,
+      markers: snapshot.markers.length,
+      restoredFrom: outcome.restoredFrom,
+      safetyBackup: outcome.safetyBackup,
+    };
+  }, []);
+
+  const getDiagnostics = useCallback((): Promise<StorageDiagnostics | null> => {
+    return loadDiagnostics();
+  }, []);
+
+  const revealDataFolder = useCallback((): Promise<string> => {
+    return openDataFolder();
+  }, []);
+
+  const confirm = useCallback((title: string, message: string): Promise<boolean> => {
+    return confirmAction(title, message);
   }, []);
 
   const markersById = useMemo(
@@ -167,6 +222,7 @@ export function useNotesData() {
     markersById,
     hydrated,
     storageError,
+    storageDegraded,
     addNote,
     toggleNote,
     removeNotes,
@@ -179,5 +235,9 @@ export function useNotesData() {
     removeMarker,
     exportData,
     importData,
+    restoreData,
+    getDiagnostics,
+    revealDataFolder,
+    confirm,
   };
 }

@@ -22,6 +22,14 @@ caminho de evolução, e não havia uma forma de exportar ou restaurar os dados 
   nativos. A importação é transacional, valida ids/títulos e limpa referências a
   marcadores inexistentes.
 - Exportar no formato versionado `{ "version": 1, "notes": [...], "markers": [...] }`.
+- Gravar a exportação em arquivo temporário e renomear no fim; antes de importar, copiar o
+  banco para `info-desk.pre-import-<timestamp>.sqlite`.
+- Limitar a importação a 16 MiB, 10.000 notas e 1.000 marcadores.
+- Manter os 10 backups SQLite mais recentes e os 14 logs diários mais recentes.
+- Expor diagnóstico de integridade, abertura da pasta de dados e restauração do backup
+  SQLite válido mais recente. A restauração cria `info-desk.before-restore-<timestamp>.sqlite`.
+- Quando o SQLite falha ao carregar, retornar `degraded: true` e manter o fallback
+  `localStorage`, com um caminho visível de recuperação na interface.
 
 ## Consequências
 
@@ -30,5 +38,8 @@ caminho de evolução, e não havia uma forma de exportar ou restaurar os dados 
   migração.
 - O usuário consegue levar os dados para outro computador ou restaurá-los sem editar o
   SQLite manualmente.
-- O backup JSON é um retrato completo; importar substitui os dados atuais (com
-  confirmação na interface).
+- O backup JSON é um retrato completo; importar substitui os dados atuais, mas sempre
+  deixa uma cópia do banco anterior.
+- Arquivos de backup e log não crescem indefinidamente.
+- Um banco corrompido deixa de ser um beco sem saída: a interface orienta o diagnóstico e
+  a restauração.

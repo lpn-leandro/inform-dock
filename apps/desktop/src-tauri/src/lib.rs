@@ -19,6 +19,32 @@ use crate::panel::{Panel, place, spawn_poller, toggle};
 use crate::platform::layout;
 
 static LOG_GUARD: OnceLock<WorkerGuard> = OnceLock::new();
+const MAX_LOG_FILES: usize = 14;
+
+/// Mantém apenas os arquivos de log diários mais recentes.
+fn prune_logs(dir: &std::path::Path) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut logs = entries
+        .filter_map(|entry| entry.ok())
+        .filter(|entry| {
+            entry
+                .file_name()
+                .to_string_lossy()
+                .starts_with("info-desk.log.")
+        })
+        .filter_map(|entry| {
+            let modified = entry.metadata().ok()?.modified().ok()?;
+            Some((modified, entry.path()))
+        })
+        .collect::<Vec<_>>();
+
+    logs.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| b.1.cmp(&a.1)));
+    for (_, path) in logs.into_iter().skip(MAX_LOG_FILES) {
+        let _ = std::fs::remove_file(path);
+    }
+}
 
 fn init_logging() {
     let filter = EnvFilter::try_from_default_env()
@@ -37,6 +63,7 @@ fn init_logging() {
         .as_ref()
         .filter(|dir| std::fs::create_dir_all(dir).is_ok())
     {
+        prune_logs(dir);
         let appender = tracing_appender::rolling::daily(dir, "info-desk.log");
         let (writer, guard) = tracing_appender::non_blocking(appender);
         let _ = LOG_GUARD.set(guard);
@@ -89,7 +116,11 @@ pub fn run() {
             commands::storage_load,
             commands::storage_save,
             commands::storage_export,
-            commands::storage_import
+            commands::storage_import,
+            commands::storage_diagnostics,
+            commands::storage_restore_latest,
+            commands::storage_open_folder,
+            commands::confirm_action
         ])
         .setup(|app| {
             let handle = app.handle().clone();
@@ -117,4 +148,40 @@ pub fn run() {
         })
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn prunes_old_log_files() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        for day in 1..=20 {
+            std::fs::write(
+                dir.path().join(format!("info-desk.log.2026-01-{day:02}")),
+                b"log",
+            )
+            .expect("write");
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        std::fs::write(dir.path().join("outro.txt"), b"nao e log").expect("write");
+
+        prune_logs(dir.path());
+
+        let remaining = std::fs::read_dir(dir.path())
+            .expect("read")
+            .filter_map(|entry| entry.ok())
+            .filter(|entry| {
+                entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with("info-desk.log.")
+            })
+            .count();
+        assert_eq!(remaining, MAX_LOG_FILES);
+        assert!(!dir.path().join("info-desk.log.2026-01-01").exists());
+        assert!(dir.path().join("info-desk.log.2026-01-20").exists());
+        assert!(dir.path().join("outro.txt").exists());
+    }
 }

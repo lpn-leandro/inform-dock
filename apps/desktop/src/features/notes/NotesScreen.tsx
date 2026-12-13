@@ -26,6 +26,7 @@ type NotesScreenProps = {
   markersById: Map<string, Marker>;
   hydrated: boolean;
   storageError: string | null;
+  storageDegraded: boolean;
   onAddNote: (title: string) => void;
   onToggleNote: (id: string) => void;
   onRemoveNotes: (ids: Set<string>) => void;
@@ -46,6 +47,7 @@ export function NotesScreen({
   markersById,
   hydrated,
   storageError,
+  storageDegraded,
   onAddNote,
   onToggleNote,
   onRemoveNotes,
@@ -352,9 +354,16 @@ export function NotesScreen({
       )}
 
       {storageError && (
-        <p className="storage-warning" role="alert">
-          {storageError}
-        </p>
+        <div className="storage-warning" role="alert">
+          <span>{storageError}</span>
+          <button
+            type="button"
+            className="storage-warning-action"
+            onClick={() => onOpenSettings("general")}
+          >
+            {storageDegraded ? "Recuperar dados" : "Abrir ajustes"}
+          </button>
+        </div>
       )}
 
       <ul className="list">
