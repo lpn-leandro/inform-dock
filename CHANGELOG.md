@@ -54,6 +54,12 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   `busy_timeout`.
 - Metadados Rust atualizados (autor padrão) e o reexport legado `src/types.ts` removido.
 
+### Corrigido
+
+- Ajustes no tema de vidro: cartões de tema/monitor, metadados de atualização, ações de
+  dados e recuperação, e módulos planejados agora seguem o padrão de cartões e botões
+  arredondados.
+
 ### Removido
 
 - Plugin `tauri-plugin-opener`, que estava instalado mas não era usado.

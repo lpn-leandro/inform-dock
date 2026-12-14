@@ -705,23 +705,31 @@
 }
 
 .shell[data-theme="glass"] .monitors {
-  gap: 2px;
+  gap: 6px;
   border-top: 0;
 }
 
 .shell[data-theme="glass"] .monitor {
-  padding: 9px 10px;
-  border-bottom: 0;
-  border-radius: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
 }
 
 .shell[data-theme="glass"] .monitor:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
 }
 
 .shell[data-theme="glass"] .monitor[data-active="true"] {
-  background: rgba(255, 255, 255, 0.11);
-  box-shadow: none;
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16);
 }
 
 .shell[data-theme="glass"] .monitor-radio {
@@ -917,6 +925,132 @@
 .shell[data-theme="glass"] .switch[data-on="true"]::after {
   transform: translateX(14px);
   background: #17171a;
+}
+
+/* cartões de informação e ações dos ajustes */
+
+.shell[data-theme="glass"] .diagnostics {
+  margin-top: 10px;
+  padding: 2px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.shell[data-theme="glass"] .diagnostics > div {
+  grid-template-columns: 88px 1fr;
+  padding: 9px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.shell[data-theme="glass"] .diagnostics > div:last-child {
+  border-bottom: 0;
+}
+
+.shell[data-theme="glass"] .diagnostics dt {
+  font-family: var(--display);
+  font-size: 9.5px;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
+}
+
+.shell[data-theme="glass"] .diagnostics dd {
+  font-family: var(--display);
+  font-size: 12px;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .update-action {
+  margin-top: 12px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #0b0b10;
+  font-family: var(--display);
+  font-size: 12.5px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .update-action:hover:not(:disabled) {
+  background: #ffffff;
+  color: #0b0b10;
+}
+
+.shell[data-theme="glass"] .update-progress {
+  height: 4px;
+  margin-top: 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+.shell[data-theme="glass"] .update-progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.shell[data-theme="glass"] .update-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.shell[data-theme="glass"] .data-actions {
+  gap: 6px;
+  border: 0;
+}
+
+.shell[data-theme="glass"] .data-actions .ghost-button {
+  padding: 9px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--ink);
+}
+
+.shell[data-theme="glass"] .data-actions .ghost-button:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.26);
+}
+
+.shell[data-theme="glass"] .module-planned {
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.shell[data-theme="glass"] .module-badge {
+  padding: 2px 7px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-family: var(--display);
+  font-size: 9px;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.shell[data-theme="glass"] .module-empty-action {
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #0b0b10;
+  font-family: var(--display);
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.shell[data-theme="glass"] .module-empty-action:hover {
+  background: #ffffff;
+  color: #0b0b10;
 }
 
 /* alças */
