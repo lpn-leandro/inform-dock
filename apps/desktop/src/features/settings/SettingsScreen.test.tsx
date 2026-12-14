@@ -22,7 +22,7 @@ const settings: Settings = {
   autostart: false,
   opacity: 0.94,
   theme: "editorial",
-  modules: { notes: true },
+  modules: { notes: true, giveaways: true },
   version: "0.1.0",
   update_mode: "release",
   update_repo: "panic/info-desk",

@@ -31,6 +31,10 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   instala a versão assinada, com progresso e reinício.
 - Chave pública do updater, artefatos assinados (`npm run release`) e documentação de
   TDD em `CONTRIBUTING.md`.
+- Módulo **Grátis**: ofertas de jogos e chaves resgatáveis na Steam, Epic, GOG, Ubisoft e
+  itch.io, com prazo, link direto, marcação de resgatado e filtros. Fonte dupla (Epic +
+  GamerPower), sem depender de login nas lojas.
+- Comando `open_external` para abrir links de resgate no navegador padrão.
 - `ErrorBoundary` na interface e logs estruturados no Rust.
 - Documentação de arquitetura, ADRs, contribuição, segurança e release.
 - CI no GitHub Actions para frontend e testes Rust, incluindo `cargo fmt` e `clippy`.
@@ -43,7 +47,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
   fica reservado para código compartilhado.
 - `App.css` dividido em tokens, base, fontes e tema de vidro.
 - Backend Rust dividido em módulos (`commands`, `panel`, `platform`, `settings`,
-  `config`, `db`, `error`).
+  `config`, `db`, `error`, `updates`, `giveaways`).
 - `config.json` agora é gravado de forma atômica; arquivos inválidos são preservados
   como backup.
 - Leitura/gravação do SQLite roda fora da thread da interface (`spawn_blocking`) e com

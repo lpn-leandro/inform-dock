@@ -31,6 +31,7 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 │  features/panel              │
 │  features/settings           │
 │  features/updates            │
+│  features/giveaways          │
 │  shared/ (storage, ui, lib)  │
 └──────────────┬───────────────┘
                │ IPC (invoke/listen)
@@ -42,12 +43,16 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 │  settings.rs  → snapshot     │
 │  config.rs    → config.json  │
 │  updates.rs   → updater/dev  │
+│  giveaways.rs → ofertas      │
 │  db.rs        → SQLite       │
 └──────────────────────────────┘
 ```
 
 ## Frontend
 
+- `apps/desktop/src/features/giveaways`: ofertas gratuitas agregadas da Epic e do GamerPower,
+  filtro de resgatados e abertura do link no navegador (`useGiveaways`, `giveaways.api`,
+  `giveaways.logic`, `giveaways.storage`).
 - `apps/desktop/src/features/notes`: domínio das notas (`notes.types`, `notes.logic`, `notes.schema`,
   `useNotesData`) e componentes da tela principal.
 - `apps/desktop/src/features/markers`: tipo, schema e regras de marcadores.
@@ -67,10 +72,22 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 ### Módulos
 
 Os módulos são registrados em `features/modules/modules.registry.ts` e persistidos em
-`config.json` (`modules.notes`). O backend valida o id antes de gravar, então novas
-entradas exigem registro explícito nos dois lados. Desativar um módulo não remove dados:
-a tela principal mostra um estado vazio com acesso a **Ajustes → Módulos**, e o botão
+`config.json` (`modules.notes` e `modules.giveaways`). O backend valida o id antes de gravar,
+então novas entradas exigem registro explícito nos dois lados. Desativar um módulo não remove
+dados: a tela principal mostra um estado vazio com acesso a **Ajustes → Módulos**, e o botão
 **+** ao lado de **Em breve** abre essa mesma seção.
+
+### Ofertas grátis
+
+O comando `giveaways_fetch` consulta duas fontes em paralelo lógico e mescla o resultado:
+
+- Epic: `freeGamesPromotions`, mantendo só promoções gratuitas válidas agora (as futuras e as
+  pagas ficam de fora).
+- GamerPower: giveaways com `status=active`, filtrados para PC e lojas conhecidas.
+
+As ofertas vencidas são descartadas comparando a data atual em UTC com `ends_at`. Títulos
+normalizados evitam duplicatas entre as fontes, com prioridade para o link oficial da Epic.
+O frontend guarda os ids resgatados em `localStorage`, então o estado não passa pelo SQLite.
 
 ### Atualizações
 
@@ -142,6 +159,7 @@ instância existente e encerra o segundo processo.
 - [ADR 0004 — Instância única, migrações e backup](adr/0004-single-instance-and-backup.md)
 - [ADR 0005 — Módulos ativáveis](adr/0005-modulos-ativaveis.md)
 - [ADR 0006 — Atualizações](adr/0006-atualizacoes.md)
+- [ADR 0007 — Ofertas grátis](adr/0007-ofertas-gratis.md)
 
 ## Acessibilidade
 

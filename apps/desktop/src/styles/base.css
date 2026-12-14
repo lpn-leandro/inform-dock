@@ -2091,6 +2091,155 @@ kbd {
   }
 }
 
+/* ---------- ofertas grátis ---------- */
+
+.giveaway-list {
+  gap: 0;
+}
+
+.giveaway {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 2px;
+  border-top: 1px solid var(--line);
+}
+
+.giveaway:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.giveaway:hover {
+  background: rgba(242, 242, 240, 0.035);
+}
+
+.giveaway-check {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  background: transparent;
+  color: #0a0a0b;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.giveaway-check input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.giveaway-check[data-checked="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.giveaway-check:hover {
+  border-color: var(--ink);
+}
+
+.giveaway-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  min-width: 0;
+}
+
+.giveaway-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+}
+
+.giveaway-title {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  letter-spacing: 0.05px;
+  word-break: break-word;
+}
+
+.giveaway-store {
+  flex: none;
+  padding: 1px 4px;
+  border: 1px solid var(--line);
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.giveaway-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.giveaway-meta [data-urgent="true"] {
+  color: var(--ink);
+}
+
+.giveaway-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 1px;
+  padding: 0 0 1px;
+  border-bottom: 1px solid var(--line-strong);
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--muted);
+  transition:
+    color 0.14s ease,
+    border-color 0.14s ease;
+}
+
+.giveaway-link:hover {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.giveaway[data-claimed="true"] .giveaway-title {
+  color: var(--muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
+}
+
+.giveaway[data-claimed="true"] .giveaway-link {
+  opacity: 0.55;
+}
+
+.giveaway-note {
+  margin: 10px 16px 14px;
+}
+
 @media (max-width: 380px) {
   .topbar,
   .tabs,

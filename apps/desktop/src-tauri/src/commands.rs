@@ -142,6 +142,7 @@ pub fn set_module_enabled(
     let mut config = panel.config.lock().unwrap();
     match module.as_str() {
         "notes" => config.modules.notes = enabled,
+        "giveaways" => config.modules.giveaways = enabled,
         other => return Err(format!("módulo desconhecido: {other}")),
     }
     persist_config(&app, &config);
@@ -282,6 +283,41 @@ pub async fn confirm_action(
     })
     .await
     .map_err(|err| err.to_string())
+}
+
+/// Abre um link http(s) no navegador padrão, sem passar por um shell.
+#[tauri::command]
+pub fn open_external(url: String) -> Result<(), String> {
+    let parsed = url::Url::parse(&url).map_err(|_| "link inválido".to_string())?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
+        return Err("apenas links http(s) são permitidos".to_string());
+    }
+    open_url(parsed.as_str()).map_err(|err| err.to_string())
+}
+
+fn open_url(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    {
+        std::process::Command::new("rundll32")
+            .arg("url.dll,FileProtocolHandler")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        std::process::Command::new("xdg-open")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+    }
 }
 
 fn open_in_file_manager(path: &Path) -> std::io::Result<()> {

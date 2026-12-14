@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatToday } from "../../shared/lib/date";
 import { ChevronRightIcon, GearIcon, MenuIcon, PlusIcon } from "../../shared/ui/icons";
 import type { Marker } from "../markers/markers.types";
+import { ModuleTabs } from "../modules/ModuleTabs";
+import type { ModuleId, ModuleSettings } from "../modules/modules.types";
 import type { SettingsTab } from "../settings/settings.types";
 import { BulkBar } from "./components/BulkBar";
 import { FilterControls } from "./components/FilterControls";
@@ -22,6 +24,7 @@ type MarkerPickerState = { kind: "task"; taskId: string } | { kind: "bulk" } | n
 type NotesScreenProps = {
   active: boolean;
   open: boolean;
+  modules: ModuleSettings | undefined;
   tasks: Task[];
   markers: Marker[];
   markersById: Map<string, Marker>;
@@ -35,6 +38,7 @@ type NotesScreenProps = {
   onSetArchived: (ids: Set<string>, archived: boolean) => void;
   onToggleArchive: (id: string) => void;
   onAssignMarker: (ids: Set<string>, markerId: string | null) => void;
+  onSelectModule: (module: ModuleId) => void;
   onOpenSettings: (tab?: SettingsTab) => void;
   onClose: () => void;
   onQuit: () => void;
@@ -43,6 +47,7 @@ type NotesScreenProps = {
 export function NotesScreen({
   active,
   open,
+  modules,
   tasks,
   markers,
   markersById,
@@ -56,6 +61,7 @@ export function NotesScreen({
   onSetArchived,
   onToggleArchive,
   onAssignMarker,
+  onSelectModule,
   onOpenSettings,
   onClose,
   onQuit,
@@ -261,23 +267,12 @@ export function NotesScreen({
         <span style={{ width: `${stats.percent}%` }} />
       </div>
 
-      <nav className="tabs" aria-label="Módulos">
-        <button className="tab" type="button" data-active="true" aria-current="page">
-          Notas
-        </button>
-        <button className="tab" type="button" disabled title="Em breve">
-          Em breve
-        </button>
-        <button
-          className="tab-add"
-          type="button"
-          title="Gerenciar módulos"
-          aria-label="Gerenciar módulos"
-          onClick={() => onOpenSettings("modules")}
-        >
-          <PlusIcon />
-        </button>
-      </nav>
+      <ModuleTabs
+        modules={modules}
+        active="notes"
+        onSelect={onSelectModule}
+        onOpenSettings={onOpenSettings}
+      />
 
       <form
         className="composer"

@@ -40,6 +40,8 @@ O script usa a chave privada em `%USERPROFILE%\.tauri\info-desk.key` e ativa
 - [ ] Testar temas editorial e vidro, opacidade e autostart
 - [ ] Desativar e reativar o módulo de notas em **Ajustes → Módulos** e confirmar que os dados permanecem
 - [ ] Abrir **Ajustes → Módulos** pelo botão **+** ao lado de **Em breve**
+- [ ] Na aba **Grátis**, atualizar as ofertas, abrir um link de resgate e marcar/desmarcar como resgatado
+- [ ] Desativar o módulo **Grátis** e confirmar que a aba some e as notas continuam funcionando
 - [ ] Em desenvolvimento, usar **Recompilar e reiniciar** e confirmar que o app volta pelo build de release
 - [ ] Na versão instalada, configurar `owner/repo` e testar **Verificar atualizações** com uma release mais nova
 - [ ] Criar/editar/excluir marcador e nota

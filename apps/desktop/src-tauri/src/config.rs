@@ -78,6 +78,8 @@ pub enum Theme {
 pub struct Modules {
     #[serde(default = "default_true")]
     pub notes: bool,
+    #[serde(default = "default_true")]
+    pub giveaways: bool,
 }
 
 fn default_true() -> bool {
@@ -86,7 +88,10 @@ fn default_true() -> bool {
 
 impl Default for Modules {
     fn default() -> Self {
-        Self { notes: true }
+        Self {
+            notes: true,
+            giveaways: true,
+        }
     }
 }
 
@@ -252,6 +257,7 @@ mod tests {
     fn modules_default_to_enabled_when_missing_from_config() {
         let config: Config = serde_json::from_str("{\"theme\":\"glass\"}").expect("config");
         assert!(config.modules.notes);
+        assert!(config.modules.giveaways);
     }
 
     #[test]
@@ -259,5 +265,13 @@ mod tests {
         let config: Config =
             serde_json::from_str("{\"modules\":{\"notes\":false}}").expect("config");
         assert!(!config.modules.notes);
+    }
+
+    #[test]
+    fn reads_disabled_giveaways_module_from_config() {
+        let config: Config =
+            serde_json::from_str("{\"modules\":{\"giveaways\":false}}").expect("config");
+        assert!(!config.modules.giveaways);
+        assert!(config.modules.notes);
     }
 }

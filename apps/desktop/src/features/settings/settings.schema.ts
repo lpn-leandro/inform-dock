@@ -34,6 +34,7 @@ export const settingsSchema = z.object({
   theme: themeSchema,
   modules: z.object({
     notes: z.boolean(),
+    giveaways: z.boolean(),
   }),
   version: z.string(),
   update_mode: z.enum(["dev", "release"]),

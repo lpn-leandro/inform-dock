@@ -7,6 +7,11 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
     name: "Notas",
     description: "Tarefas, marcadores, filtros e arquivo.",
   },
+  {
+    id: "giveaways",
+    name: "Grátis",
+    description: "Jogos e chaves de graça na Steam, Epic, GOG e outras lojas.",
+  },
 ];
 
 /** Módulos planejados: aparecem na configuração, mas ainda não podem ser ativados. */

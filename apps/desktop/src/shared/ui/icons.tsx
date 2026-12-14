@@ -175,3 +175,33 @@ export function MenuIcon({ size = 16, className }: IconProps) {
     </Svg>
   );
 }
+
+export function RefreshIcon({ size = 14, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M20 12a8 8 0 1 1-2.34-5.66M20 4v4h-4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function ArrowUpRightIcon({ size = 12, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M7 17L17 7M9 7h8v8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

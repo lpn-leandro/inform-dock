@@ -1,5 +1,5 @@
 /** Identificadores dos módulos de topo. Novos módulos entram aqui e no backend. */
-export type ModuleId = "notes";
+export type ModuleId = "notes" | "giveaways";
 
 /** Estado persistido de cada módulo no `config.json`. */
 export type ModuleSettings = Record<ModuleId, boolean>;

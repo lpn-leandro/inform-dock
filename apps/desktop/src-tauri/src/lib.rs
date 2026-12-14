@@ -2,6 +2,7 @@ mod commands;
 mod config;
 mod db;
 mod error;
+mod giveaways;
 mod panel;
 mod platform;
 mod settings;
@@ -114,6 +115,8 @@ pub fn run() {
             commands::set_panel_opacity,
             commands::set_theme,
             commands::set_module_enabled,
+            giveaways::giveaways_fetch,
+            commands::open_external,
             updates::set_update_repo,
             updates::check_update,
             updates::install_update,
