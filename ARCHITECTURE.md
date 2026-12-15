@@ -60,12 +60,15 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
   e tela exibida quando nenhum módulo está ativo.
 - `apps/desktop/src/features/panel`: estado da janela (`usePanel`), gestos de redimensionar/mover
   (`PanelGrips`).
-- `apps/desktop/src/features/settings`: contrato IPC tipado (`settings.api`), schema e tela de ajustes.
+- `apps/desktop/src/features/settings`: contrato IPC tipado (`settings.api`), schema, tela de
+  ajustes e seções coesas em `sections/` (posição, tema, marcadores, sistema, atualizações,
+  dados e módulos).
 - `apps/desktop/src/features/updates`: verificação/instalação de atualizações, progresso do
   download e recompilação local em desenvolvimento (`useUpdates`, `updates.api`, `updates.logic`).
 - `apps/desktop/src/shared/storage`: repositório de snapshot, com SQLite no desktop e `localStorage`
   como fallback (dev web e ambiente restrito).
-- `apps/desktop/src/shared/ui`: ícones e `ErrorBoundary`.
+- `apps/desktop/src/shared/ui`: ícones, `ErrorBoundary` e as primitivas visuais em
+  `primitives/` (`SegmentedControl`, `OptionCard`, `SwitchRow`, `IconButton`).
 - `apps/desktop/src/styles`: fontes, tokens, base e o tema de vidro. `apps/desktop/src/App.css`
   apenas importa as camadas.
 
@@ -161,6 +164,7 @@ instância existente e encerra o segundo processo.
 - [ADR 0006 — Atualizações](adr/0006-atualizacoes.md)
 - [ADR 0007 — Ofertas grátis](adr/0007-ofertas-gratis.md)
 - [ADR 0008 — Núcleo compartilhado e cascas por plataforma](adr/0008-multiplataforma.md)
+- [ADR 0009 — Primitivas de UI e seções coesas](adr/0009-primitivas-e-secoes.md)
 
 ## Acessibilidade
 

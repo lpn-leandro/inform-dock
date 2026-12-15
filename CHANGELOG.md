@@ -65,6 +65,8 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Leitura/gravação do SQLite roda fora da thread da interface (`spawn_blocking`) e com
   `busy_timeout`.
 - Metadados Rust atualizados (autor padrão) e o reexport legado `src/types.ts` removido.
+- Ajustes divididos em seções coesas (`features/settings/sections`) e primitivas visuais
+  compartilhadas (`shared/ui/primitives`), com comportamento e visual preservados.
 
 ### Corrigido
 
