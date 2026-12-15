@@ -36,6 +36,27 @@ export function CheckIcon({ size = 15, strokeWidth = 2.2, className }: IconProps
   );
 }
 
+export function PencilIcon({ size = 12, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17v3z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M13.5 6.5l4 4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
 export function CloseIcon({ size = 14, strokeWidth = 1.8, className }: IconProps) {
   return (
     <Svg size={size} className={className}>

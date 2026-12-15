@@ -242,4 +242,45 @@ describe("SettingsScreen", () => {
 
     expect(handlers.onApplyThickness).toHaveBeenCalledOnce();
   });
+
+  it("cancela a edição do marcador com Esc sem sair dos Ajustes", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen({
+      markers: [{ id: "m1", name: "Casa", color: "#ff0000" }],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Notas" }));
+    await user.click(screen.getByRole("button", { name: "Editar marcador Casa" }));
+
+    const input = screen.getByLabelText("Editar nome do marcador Casa");
+    await user.click(input);
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByLabelText("Editar nome do marcador Casa")).not.toBeInTheDocument();
+    expect(handlers.onBack).not.toHaveBeenCalled();
+  });
+
+  it("cancela a edição do marcador com Esc mesmo fora do campo de nome", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen({
+      markers: [{ id: "m1", name: "Casa", color: "#ff0000" }],
+    });
+
+    await user.click(screen.getByRole("button", { name: "Notas" }));
+    await user.click(screen.getByRole("button", { name: "Editar marcador Casa" }));
+    await user.click(screen.getAllByLabelText("Cor do marcador")[0]);
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByLabelText("Editar nome do marcador Casa")).not.toBeInTheDocument();
+    expect(handlers.onBack).not.toHaveBeenCalled();
+  });
+
+  it("volta ao pressionar Esc fora da edição", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen();
+
+    await user.keyboard("{Escape}");
+
+    expect(handlers.onBack).toHaveBeenCalledOnce();
+  });
 });
