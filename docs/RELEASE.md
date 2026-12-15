@@ -31,17 +31,22 @@ O script usa a chave privada em `%USERPROFILE%\.tauri\info-desk.key` e ativa
 ## Checklist
 
 - [ ] `npm run check` verde
+- [ ] `npm run test:e2e` verde
 - [ ] `cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check` verde
 - [ ] `cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings` verde
 - [ ] `cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml` verde
 - [ ] Testar abertura por hover nas quatro bordas
-- [ ] Testar `Ctrl+Space`, Esc e auto-close
+- [ ] Testar o atalho global configurado, Esc e auto-close
+- [ ] Testar o ícone da bandeja (abrir/fechar, Ajustes e Sair)
 - [ ] Testar abertura de uma segunda instância
 - [ ] Testar temas editorial e vidro, opacidade e autostart
+- [ ] Personalizar a largura do painel nas laterais e no topo/base
 - [ ] Desativar e reativar o módulo de notas em **Ajustes → Módulos** e confirmar que os dados permanecem
-- [ ] Abrir **Ajustes → Módulos** pelo botão **+** ao lado de **Em breve**
-- [ ] Na aba **Grátis**, atualizar as ofertas, abrir um link de resgate e marcar/desmarcar como resgatado
+- [ ] Abrir **Ajustes → Módulos** pelo botão **+**
+- [ ] Na aba **Grátis**, atualizar as ofertas, filtrar por loja, abrir um link de resgate e marcar/desmarcar como resgatado
 - [ ] Desativar o módulo **Grátis** e confirmar que a aba some e as notas continuam funcionando
+- [ ] Na aba **Foco**, iniciar, pausar, pular de fase e confirmar o contador de sessões
+- [ ] Desativar o módulo **Foco** e confirmar que a aba some
 - [ ] Em desenvolvimento, usar **Recompilar e reiniciar** e confirmar que o app volta pelo build de release
 - [ ] Na versão instalada, configurar `owner/repo` e testar **Verificar atualizações** com uma release mais nova
 - [ ] Criar/editar/excluir marcador e nota

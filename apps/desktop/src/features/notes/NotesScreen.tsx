@@ -25,6 +25,7 @@ type NotesScreenProps = {
   active: boolean;
   open: boolean;
   modules: ModuleSettings | undefined;
+  badges?: Partial<Record<ModuleId, number>>;
   tasks: Task[];
   markers: Marker[];
   markersById: Map<string, Marker>;
@@ -48,6 +49,7 @@ export function NotesScreen({
   active,
   open,
   modules,
+  badges,
   tasks,
   markers,
   markersById,
@@ -270,6 +272,7 @@ export function NotesScreen({
       <ModuleTabs
         modules={modules}
         active="notes"
+        badges={badges}
         onSelect={onSelectModule}
         onOpenSettings={onOpenSettings}
       />

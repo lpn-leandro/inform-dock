@@ -1,7 +1,7 @@
 import type { PointerEvent as ReactPointerEvent } from "react";
 import type { Side } from "../settings/settings.types";
 
-type SizeAxis = "x" | "y";
+type SizeAxis = "x" | "y" | "thickness";
 type SizeMode = "up" | "down" | "left" | "right";
 
 type PanelGripsProps = {
@@ -9,6 +9,7 @@ type PanelGripsProps = {
   horizontal: boolean;
   customHeight: number | null;
   customWidth: number | null;
+  customThickness: number | null;
   beginSize: (axis: SizeAxis, mode: SizeMode) => (event: ReactPointerEvent<HTMLDivElement>) => void;
   moveSize: (event: ReactPointerEvent<HTMLDivElement>) => void;
   endSize: () => void;
@@ -22,6 +23,7 @@ export function PanelGrips({
   horizontal,
   customHeight,
   customWidth,
+  customThickness,
   beginSize,
   moveSize,
   endSize,
@@ -31,6 +33,28 @@ export function PanelGrips({
 }: PanelGripsProps) {
   return (
     <>
+      {!horizontal && customThickness !== null && (
+        <>
+          {side === "right" && (
+            <div
+              className="grip grip-left"
+              onPointerDown={beginSize("thickness", "left")}
+              onPointerMove={moveSize}
+              onPointerUp={endSize}
+              onPointerCancel={endSize}
+            />
+          )}
+          {side === "left" && (
+            <div
+              className="grip grip-right"
+              onPointerDown={beginSize("thickness", "right")}
+              onPointerMove={moveSize}
+              onPointerUp={endSize}
+              onPointerCancel={endSize}
+            />
+          )}
+        </>
+      )}
       {customHeight !== null && (
         <>
           {!(horizontal && side === "top") && (

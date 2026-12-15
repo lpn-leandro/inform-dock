@@ -4,6 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
+use tauri_plugin_global_shortcut::{Code, Modifiers, Shortcut};
 use tracing::{error, warn};
 
 use crate::error::{AppError, AppResult};
@@ -72,6 +73,29 @@ pub enum Theme {
     Glass,
 }
 
+/// Atalho global que alterna o painel. `disabled` desliga o atalho.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShortcutChoice {
+    #[default]
+    CtrlSpace,
+    CtrlShiftSpace,
+    CtrlAltSpace,
+    Disabled,
+}
+
+impl ShortcutChoice {
+    pub fn to_shortcut(self) -> Option<Shortcut> {
+        let (modifiers, code) = match self {
+            ShortcutChoice::CtrlSpace => (Modifiers::CONTROL, Code::Space),
+            ShortcutChoice::CtrlShiftSpace => (Modifiers::CONTROL | Modifiers::SHIFT, Code::Space),
+            ShortcutChoice::CtrlAltSpace => (Modifiers::CONTROL | Modifiers::ALT, Code::Space),
+            ShortcutChoice::Disabled => return None,
+        };
+        Some(Shortcut::new(Some(modifiers), code))
+    }
+}
+
 /// Módulos de topo habilitados pelo usuário. Novos módulos entram aqui com
 /// `#[serde(default = "default_true")]` para não desligar recursos existentes.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -80,6 +104,8 @@ pub struct Modules {
     pub notes: bool,
     #[serde(default = "default_true")]
     pub giveaways: bool,
+    #[serde(default = "default_true")]
+    pub focus: bool,
 }
 
 fn default_true() -> bool {
@@ -91,6 +117,7 @@ impl Default for Modules {
         Self {
             notes: true,
             giveaways: true,
+            focus: true,
         }
     }
 }
@@ -112,6 +139,9 @@ pub struct Config {
     /// Altura (modo lateral) ou espessura (modo topo/base): `"full"` ou px lógicos.
     #[serde(default)]
     pub height: PanelHeight,
+    /// Espessura do painel nos modos esquerda/direita, em px lógicos. `None` usa o padrão.
+    #[serde(default)]
+    pub thickness: Option<f64>,
     #[serde(default)]
     pub align: Align,
     /// Largura no modo topo/base: `"full"` (largura toda) ou px lógicos.
@@ -126,6 +156,9 @@ pub struct Config {
     /// Tema visual: editorial ou glass.
     #[serde(default)]
     pub theme: Theme,
+    /// Atalho global que alterna o painel.
+    #[serde(default)]
+    pub shortcut: ShortcutChoice,
     /// Módulos habilitados.
     #[serde(default)]
     pub modules: Modules,
@@ -144,11 +177,13 @@ impl Default for Config {
             side: Side::default(),
             monitor: MonitorChoice::default(),
             height: PanelHeight::default(),
+            thickness: None,
             align: Align::default(),
             width: PanelHeight::default(),
             offset: 0.0,
             opacity: DEFAULT_OPACITY,
             theme: Theme::default(),
+            shortcut: ShortcutChoice::default(),
             modules: Modules::default(),
             updates: Updates::default(),
         }
@@ -258,6 +293,7 @@ mod tests {
         let config: Config = serde_json::from_str("{\"theme\":\"glass\"}").expect("config");
         assert!(config.modules.notes);
         assert!(config.modules.giveaways);
+        assert!(config.modules.focus);
     }
 
     #[test]
@@ -273,5 +309,24 @@ mod tests {
             serde_json::from_str("{\"modules\":{\"giveaways\":false}}").expect("config");
         assert!(!config.modules.giveaways);
         assert!(config.modules.notes);
+    }
+
+    #[test]
+    fn reads_custom_thickness_and_keeps_default_when_missing() {
+        let config: Config = serde_json::from_str("{}").expect("config");
+        assert_eq!(config.thickness, None);
+
+        let config: Config = serde_json::from_str("{\"thickness\":420.0}").expect("config");
+        assert_eq!(config.thickness, Some(420.0));
+    }
+
+    #[test]
+    fn shortcut_defaults_to_ctrl_space_and_can_be_disabled() {
+        let config: Config = serde_json::from_str("{}").expect("config");
+        assert_eq!(config.shortcut, ShortcutChoice::CtrlSpace);
+
+        let config: Config = serde_json::from_str("{\"shortcut\":\"disabled\"}").expect("config");
+        assert_eq!(config.shortcut, ShortcutChoice::Disabled);
+        assert!(config.shortcut.to_shortcut().is_none());
     }
 }

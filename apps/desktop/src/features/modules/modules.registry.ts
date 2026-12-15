@@ -12,14 +12,19 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
     name: "Grátis",
     description: "Jogos e chaves de graça na Steam, Epic, GOG e outras lojas.",
   },
+  {
+    id: "focus",
+    name: "Foco",
+    description: "Timer Pomodoro de 25 minutos com pausas de 5.",
+  },
 ];
 
 /** Módulos planejados: aparecem na configuração, mas ainda não podem ser ativados. */
 export const PLANNED_MODULES = [
   {
-    id: "next",
-    name: "Em breve",
-    description: "Novos módulos aparecerão aqui conforme forem implementados.",
+    id: "weather",
+    name: "Clima",
+    description: "Previsão do tempo para a cidade escolhida.",
   },
 ];
 

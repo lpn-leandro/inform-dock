@@ -72,10 +72,10 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 ### Módulos
 
 Os módulos são registrados em `features/modules/modules.registry.ts` e persistidos em
-`config.json` (`modules.notes` e `modules.giveaways`). O backend valida o id antes de gravar,
-então novas entradas exigem registro explícito nos dois lados. Desativar um módulo não remove
-dados: a tela principal mostra um estado vazio com acesso a **Ajustes → Módulos**, e o botão
-**+** ao lado de **Em breve** abre essa mesma seção.
+`config.json` (`modules.notes`, `modules.giveaways` e `modules.focus`). O backend valida o id
+antes de gravar, então novas entradas exigem registro explícito nos dois lados. Desativar um
+módulo não remove dados: a tela principal mostra um estado vazio com acesso a
+**Ajustes → Módulos**, e o botão **+** na navegação abre essa mesma seção.
 
 ### Ofertas grátis
 

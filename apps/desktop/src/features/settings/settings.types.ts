@@ -7,6 +7,8 @@ export type Align = "top" | "bottom";
 
 export type Theme = "editorial" | "glass";
 
+export type ShortcutChoice = "ctrl_space" | "ctrl_shift_space" | "ctrl_alt_space" | "disabled";
+
 export type SettingsTab = "general" | "notes" | "modules";
 
 /** "cursor" | "primary" | "rightmost" | "leftmost" | índice do monitor */
@@ -32,6 +34,8 @@ export type Settings = {
   align: Align;
   available_height: number;
   thickness: number;
+  /** Espessura personalizada (esquerda/direita); `null` usa o padrão. */
+  custom_thickness: number | null;
   width: PanelHeight;
   offset: number;
   available_width: number;
@@ -41,6 +45,8 @@ export type Settings = {
   /** Opacidade do fundo do painel (0.4 a 1.0). */
   opacity: number;
   theme: Theme;
+  /** Atalho global que alterna o painel. */
+  shortcut: ShortcutChoice;
   /** Módulos de topo habilitados. */
   modules: ModuleSettings;
   /** Versão do app em execução. */

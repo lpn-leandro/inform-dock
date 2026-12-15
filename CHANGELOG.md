@@ -24,7 +24,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Acessibilidade: `inert` no painel fechado, focus trap no seletor de marcadores,
   `prefers-reduced-motion` e ajustes responsivos para telas pequenas.
 - Módulos ativáveis em **Ajustes → Módulos**, persistidos em `config.json`; módulo de
-  notas pode ser desligado sem apagar dados e o botão **+** ao lado de **Em breve** abre
+  notas pode ser desligado sem apagar dados e o botão **+** na navegação abre
   a configuração de módulos.
 - Atualizações em **Ajustes → Geral → Atualizações**: em desenvolvimento o botão
   recompila e reinicia; na versão instalada consulta as releases do GitHub, baixa e
@@ -34,6 +34,18 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Módulo **Grátis**: ofertas de jogos e chaves resgatáveis na Steam, Epic, GOG, Ubisoft e
   itch.io, com prazo, link direto, marcação de resgatado e filtros. Fonte dupla (Epic +
   GamerPower), sem depender de login nas lojas.
+- Aba **Grátis** com filtro por loja, contador de ofertas novas desde a última visita e
+  estado de resgatado persistido em SQLite, incluído no backup JSON (com fallback
+  `localStorage` no navegador).
+- Módulo **Foco**: timer Pomodoro de 25 minutos com pausa de 5, iniciar/pausar, reiniciar,
+  pular de fase e contador de sessões concluídas.
+- Ícone na **bandeja do sistema** com abrir/fechar, atalho para Ajustes e Sair.
+- Largura do painel personalizável também nas laterais, com alça de redimensionamento e
+  novo campo `thickness` no `config.json`.
+- Atalho global configurável (`Ctrl+Space`, `Ctrl+Shift+Space`, `Ctrl+Alt+Space` ou
+  desativado). Falha ao registrar não impede mais o app de abrir.
+- Qualidade contínua: smoke E2E com Playwright da UI real, verificações de acessibilidade
+  com axe nas telas principais e Dependabot para npm, Cargo e GitHub Actions.
 - Comando `open_external` para abrir links de resgate no navegador padrão.
 - `ErrorBoundary` na interface e logs estruturados no Rust.
 - Documentação de arquitetura, ADRs, contribuição, segurança e release.
@@ -64,6 +76,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 
 - Plugin `tauri-plugin-opener`, que estava instalado mas não era usado.
 - CSP desativada (`csp: null`).
+- Placeholder **Em breve** na navegação de módulos, substituído pelo módulo **Foco**.
 
 ## [0.1.0] — 2026-12-10
 

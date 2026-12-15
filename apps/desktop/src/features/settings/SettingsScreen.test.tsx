@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { expectNoA11yViolations } from "../../test/a11y";
 import type { UpdatesController } from "../updates/useUpdates";
 import { SettingsScreen } from "./SettingsScreen";
 import type { Settings } from "./settings.types";
@@ -14,6 +15,7 @@ const settings: Settings = {
   align: "top",
   available_height: 1080,
   thickness: 380,
+  custom_thickness: null,
   width: "full",
   offset: 0,
   available_width: 1920,
@@ -22,7 +24,8 @@ const settings: Settings = {
   autostart: false,
   opacity: 0.94,
   theme: "editorial",
-  modules: { notes: true, giveaways: true },
+  shortcut: "ctrl_space",
+  modules: { notes: true, giveaways: true, focus: true },
   version: "0.1.0",
   update_mode: "release",
   update_repo: "panic/info-desk",
@@ -43,9 +46,11 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
     onClose: vi.fn(),
     onApplySettings: vi.fn(),
     onApplyHeight: vi.fn(),
+    onApplyThickness: vi.fn(),
     onApplyWidth: vi.fn(),
     onApplyOpacity: vi.fn(),
     onApplyTheme: vi.fn(),
+    onApplyShortcut: vi.fn(),
     onToggleAutostart: vi.fn(),
     onApplyModule: vi.fn(),
     onApplyUpdateRepo: vi.fn(),
@@ -75,6 +80,7 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
       horizontal={false}
       customHeight={null}
       customWidth={null}
+      customThickness={null}
       theme="editorial"
       initialTab="general"
       markers={[]}
@@ -86,6 +92,11 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
 }
 
 describe("SettingsScreen", () => {
+  it("não tem violações de acessibilidade", async () => {
+    renderScreen();
+    await expectNoA11yViolations();
+  });
+
   it("troca entre as abas Geral e Notas", async () => {
     const user = userEvent.setup();
     renderScreen();
@@ -221,5 +232,14 @@ describe("SettingsScreen", () => {
     expect(handlers.onConfirmAction).toHaveBeenCalledOnce();
     expect(handlers.onRestoreData).toHaveBeenCalledOnce();
     expect(await screen.findByRole("status")).toHaveTextContent("4 nota(s) e 2 marcador(es)");
+  });
+
+  it("permite personalizar a largura do painel lateral", async () => {
+    const user = userEvent.setup();
+    const handlers = renderScreen();
+
+    await user.click(screen.getAllByRole("button", { name: "Personalizada" })[0]);
+
+    expect(handlers.onApplyThickness).toHaveBeenCalledOnce();
   });
 });

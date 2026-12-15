@@ -21,6 +21,8 @@ const HOT_STRIP: f64 = 8.0;
 pub const MIN_HEIGHT: f64 = 220.0;
 /// Largura mínima do painel quando está no topo/base.
 pub const MIN_WIDTH: f64 = 320.0;
+/// Espessura mínima do painel nos modos esquerda/direita.
+pub const MIN_THICKNESS: f64 = 260.0;
 const POLL_INTERVAL: Duration = Duration::from_millis(35);
 const COLLAPSE_DELAY: Duration = Duration::from_millis(600);
 const CLOSE_ANIMATION: Duration = Duration::from_millis(320);
@@ -75,7 +77,7 @@ pub struct PanelState {
 
 /// (x, y, largura, altura, faixa sensível)
 pub fn geometry(area: WorkArea, scale: f64, config: &Config) -> (i32, i32, u32, u32, i32) {
-    let thickness = ((PANEL_WIDTH * scale).round() as i32).max(160);
+    let default_thickness = ((PANEL_WIDTH * scale).round() as i32).max(160);
     let min_h = ((MIN_HEIGHT * scale).round() as i32).max(120);
     let hot = ((HOT_STRIP * scale).round() as i32).max(2);
 
@@ -94,7 +96,7 @@ pub fn geometry(area: WorkArea, scale: f64, config: &Config) -> (i32, i32, u32, 
             PanelHeight::Pixels(pixels) => {
                 ((pixels.max(MIN_HEIGHT) * scale).round() as i32).clamp(min_h, area_h)
             }
-            PanelHeight::Named(_) => thickness.min(area_h),
+            PanelHeight::Named(_) => default_thickness.min(area_h),
         };
 
         let max_offset = (area_w - w).max(0);
@@ -108,6 +110,11 @@ pub fn geometry(area: WorkArea, scale: f64, config: &Config) -> (i32, i32, u32, 
     }
 
     let full = (area.bottom - area.top).max(240);
+    let area_w = (area.right - area.left).max(240);
+    let thickness = match config.thickness {
+        Some(pixels) => ((pixels.max(MIN_THICKNESS) * scale).round() as i32).clamp(200, area_w),
+        None => default_thickness.min(area_w),
+    };
     let h = match &config.height {
         PanelHeight::Pixels(pixels) => {
             ((pixels.max(MIN_HEIGHT) * scale).round() as i32).clamp(min_h, full)
@@ -275,4 +282,63 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
             }
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn area() -> WorkArea {
+        WorkArea {
+            left: 0,
+            top: 0,
+            right: 1920,
+            bottom: 1080,
+        }
+    }
+
+    fn config(side: Side) -> Config {
+        Config {
+            side,
+            ..Config::default()
+        }
+    }
+
+    #[test]
+    fn uses_default_thickness_for_vertical_sides() {
+        let (x, _, w, h, _) = geometry(area(), 1.0, &config(Side::Right));
+        assert_eq!(w, PANEL_WIDTH as u32);
+        assert_eq!(h, 1080);
+        assert_eq!(x, 1920 - PANEL_WIDTH as i32);
+    }
+
+    #[test]
+    fn honors_custom_thickness_for_vertical_sides() {
+        let mut cfg = config(Side::Left);
+        cfg.thickness = Some(460.0);
+        let (x, _, w, _, _) = geometry(area(), 1.0, &cfg);
+        assert_eq!(w, 460);
+        assert_eq!(x, 0);
+    }
+
+    #[test]
+    fn clamps_thickness_to_the_screen_and_minimum() {
+        let mut cfg = config(Side::Right);
+        cfg.thickness = Some(10.0);
+        let (_, _, w, _, _) = geometry(area(), 1.0, &cfg);
+        assert_eq!(w, MIN_THICKNESS as u32);
+
+        cfg.thickness = Some(5000.0);
+        let (_, _, w, _, _) = geometry(area(), 1.0, &cfg);
+        assert_eq!(w, 1920);
+    }
+
+    #[test]
+    fn custom_thickness_does_not_change_horizontal_panels() {
+        let mut cfg = config(Side::Top);
+        cfg.thickness = Some(460.0);
+        let (_, _, w, h, _) = geometry(area(), 1.0, &cfg);
+        assert_eq!(w, 1920);
+        assert_eq!(h, PANEL_WIDTH as u32);
+    }
 }

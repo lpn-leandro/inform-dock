@@ -7,6 +7,7 @@ import type {
   PanelHeight,
   PanelState,
   Settings,
+  ShortcutChoice,
   Side,
   Theme,
 } from "./settings.types";
@@ -37,6 +38,10 @@ export const settingsApi = {
     return invoke("set_panel_height", { height, align, persist });
   },
 
+  setThickness(thickness: number | null, persist: boolean): Promise<void> {
+    return invoke("set_panel_thickness", { thickness, persist });
+  },
+
   setSpan(width: number | null, offset: number | null, persist: boolean): Promise<void> {
     return invoke("set_panel_span", { width, offset, persist });
   },
@@ -47,6 +52,10 @@ export const settingsApi = {
 
   setTheme(theme: Theme): Promise<void> {
     return invoke("set_theme", { theme });
+  },
+
+  setShortcut(shortcut: ShortcutChoice): Promise<void> {
+    return invoke("set_shortcut", { shortcut });
   },
 
   setModuleEnabled(module: ModuleId, enabled: boolean): Promise<void> {
@@ -66,4 +75,13 @@ export const settingsApi = {
   },
 };
 
-export type { Align, MonitorChoice, PanelHeight, PanelState, Settings, Side, Theme };
+export type {
+  Align,
+  MonitorChoice,
+  PanelHeight,
+  PanelState,
+  Settings,
+  ShortcutChoice,
+  Side,
+  Theme,
+};

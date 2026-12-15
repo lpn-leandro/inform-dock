@@ -1,6 +1,7 @@
 import type { Giveaway, GiveawayKind, GiveawayStore } from "./giveaways.types";
 
 export type GiveawayFilter = "available" | "claimed" | "all";
+export type GiveawayStoreFilter = "all" | GiveawayStore;
 
 const STORE_LABELS: Record<GiveawayStore, string> = {
   steam: "Steam",
@@ -26,14 +27,34 @@ export function kindLabel(kind: GiveawayKind): string {
   return KIND_LABELS[kind];
 }
 
-/** Ofertas visíveis de acordo com o filtro e o que já foi resgatado. */
+export const STORE_FILTERS: { id: GiveawayStoreFilter; label: string }[] = [
+  { id: "all", label: "Todas as lojas" },
+  { id: "steam", label: "Steam" },
+  { id: "epic", label: "Epic" },
+  { id: "gog", label: "GOG" },
+  { id: "ubisoft", label: "Ubisoft" },
+  { id: "itch", label: "itch.io" },
+  { id: "other", label: "Outras lojas" },
+];
+
+/** Ofertas visíveis de acordo com o filtro, a loja e o que já foi resgatado. */
 export function visibleGiveaways(
   items: Giveaway[],
   claimed: Set<string>,
   filter: GiveawayFilter,
+  store: GiveawayStoreFilter = "all",
 ): Giveaway[] {
-  if (filter === "all") return items;
-  return items.filter((item) => claimed.has(item.id) === (filter === "claimed"));
+  const byStore = store === "all" ? items : items.filter((item) => item.store === store);
+  if (filter === "all") return byStore;
+  return byStore.filter((item) => claimed.has(item.id) === (filter === "claimed"));
+}
+
+/** Quantidade de ofertas ainda não vistas e não resgatadas. */
+export function countNew(items: Giveaway[], seen: Set<string>, claimed: Set<string>): number {
+  return items.reduce(
+    (total, item) => total + (!seen.has(item.id) && !claimed.has(item.id) ? 1 : 0),
+    0,
+  );
 }
 
 export function claimedCount(items: Giveaway[], claimed: Set<string>): number {

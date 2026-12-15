@@ -17,7 +17,8 @@ npm run tauri dev
 Antes de abrir um PR:
 
 ```powershell
-npm run check      # typecheck + lint + testes
+npm run check      # typecheck + lint + testes (inclui axe)
+npm run test:e2e   # Playwright contra a UI real no Vite
 cargo fmt --manifest-path apps/desktop/src-tauri/Cargo.toml --check
 cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings
 cargo test --manifest-path apps/desktop/src-tauri/Cargo.toml
@@ -45,6 +46,9 @@ Regras práticas:
 - Correção de bug começa com um teste que reproduz a falha.
 - Testes de domínio ficam junto das funções puras; testes de UI exercitam o fluxo pelo
   papel acessível (`getByRole`), não por detalhes de implementação.
+- Telas novas devem chamar `expectNoA11yViolations` (axe) em pelo menos um teste de UI.
+- O smoke E2E em `apps/desktop/e2e` cobre a UI real no Vite com os comandos do Tauri
+  simulados; adicione um caso ao mudar navegação ou fluxos principais.
 - `npm run test` (ou `npm run test:watch`) e `cargo test` devem passar antes de qualquer PR.
 
 ## Convenções

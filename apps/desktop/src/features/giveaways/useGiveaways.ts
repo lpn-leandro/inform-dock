@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { logger } from "../../shared/lib/logger";
 import { giveawaysApi } from "./giveaways.api";
 import {
   claimedCount as countClaimed,
+  countNew,
   sortGiveaways,
   toggleClaimed as toggleInSet,
 } from "./giveaways.logic";
-import { loadClaimed, saveClaimed } from "./giveaways.storage";
+import { loadClaimed, loadSeen, saveClaimed, saveSeen } from "./giveaways.storage";
 import type { Giveaway, GiveawaysPhase } from "./giveaways.types";
 
 export type GiveawaysController = {
@@ -16,8 +17,11 @@ export type GiveawaysController = {
   warnings: string[];
   claimed: Set<string>;
   claimedCount: number;
+  /** Ofertas ainda não vistas desde a última visita à aba. */
+  newCount: number;
   refresh: () => void;
   toggleClaimed: (id: string) => void;
+  markSeen: () => void;
   openLink: (url: string) => void;
 };
 
@@ -32,7 +36,51 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
   const [phase, setPhase] = useState<GiveawaysPhase>("idle");
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
-  const [claimed, setClaimed] = useState<Set<string>>(() => loadClaimed());
+  const [claimed, setClaimed] = useState<Set<string>>(() => new Set());
+  const [seen, setSeen] = useState<Set<string>>(() => loadSeen());
+  const [newCount, setNewCount] = useState(0);
+
+  const itemsRef = useRef(items);
+  const claimedRef = useRef(claimed);
+  const seenRef = useRef(seen);
+
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+
+  useEffect(() => {
+    claimedRef.current = claimed;
+  }, [claimed]);
+
+  useEffect(() => {
+    seenRef.current = seen;
+  }, [seen]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const apply = (stored: Set<string>) => {
+      if (cancelled) return;
+      claimedRef.current = stored;
+      setClaimed(stored);
+      setNewCount((current) =>
+        Math.min(current, countNew(itemsRef.current, seenRef.current, stored)),
+      );
+    };
+    const reload = () => {
+      loadClaimed()
+        .then(apply)
+        .catch((claimsError: unknown) => {
+          logger.warn("Não foi possível carregar as ofertas resgatadas.", claimsError);
+        });
+    };
+
+    reload();
+    window.addEventListener("info-desk:claims-changed", reload);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("info-desk:claims-changed", reload);
+    };
+  }, []);
 
   const load = useCallback(() => {
     setPhase("loading");
@@ -40,9 +88,21 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
     giveawaysApi
       .fetch()
       .then((payload) => {
-        setItems(sortGiveaways(payload.items));
+        const sorted = sortGiveaways(payload.items);
+        itemsRef.current = sorted;
+        setItems(sorted);
         setWarnings(payload.warnings);
         setPhase("ready");
+
+        const baseline = seenRef.current.size > 0;
+        setNewCount(baseline ? countNew(sorted, seenRef.current, claimedRef.current) : 0);
+        if (!baseline) {
+          // Primeira carga: registra a linha de base sem anunciar tudo como novo.
+          const merged = new Set(sorted.map((item) => item.id));
+          seenRef.current = merged;
+          setSeen(merged);
+          saveSeen(merged);
+        }
       })
       .catch((fetchError: unknown) => {
         logger.warn("Falha ao buscar ofertas grátis.", fetchError);
@@ -57,11 +117,25 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
   }, [enabled, phase, load]);
 
   const toggleClaimed = useCallback((id: string) => {
+    const wasClaimed = claimedRef.current.has(id);
     setClaimed((current) => {
       const next = toggleInSet(current, id);
-      saveClaimed(next);
+      claimedRef.current = next;
+      void saveClaimed(next);
       return next;
     });
+    if (!wasClaimed) {
+      setNewCount((current) => Math.max(0, current - (seenRef.current.has(id) ? 0 : 1)));
+    }
+  }, []);
+
+  const markSeen = useCallback(() => {
+    setNewCount(0);
+    const merged = new Set(seenRef.current);
+    for (const item of itemsRef.current) merged.add(item.id);
+    seenRef.current = merged;
+    setSeen(merged);
+    saveSeen(merged);
   }, []);
 
   const openLink = useCallback((url: string) => {
@@ -77,8 +151,10 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
     warnings,
     claimed,
     claimedCount: countClaimed(items, claimed),
+    newCount,
     refresh: load,
     toggleClaimed,
+    markSeen,
     openLink,
   };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   claimedCount,
+  countNew,
   formatEndsAt,
   kindLabel,
   sortGiveaways,
@@ -47,6 +48,24 @@ describe("giveaways.logic", () => {
 
   it("mostra todas as ofertas", () => {
     expect(visibleGiveaways(items, new Set(["b"]), "all")).toHaveLength(3);
+  });
+
+  it("filtra por loja antes do estado de resgate", () => {
+    expect(
+      visibleGiveaways(items, new Set(["b"]), "available", "gog").map((entry) => entry.id),
+    ).toEqual([]);
+    expect(visibleGiveaways(items, new Set(["b"]), "all", "gog").map((entry) => entry.id)).toEqual([
+      "b",
+    ]);
+    expect(
+      visibleGiveaways(items, new Set(["a"]), "claimed", "steam").map((entry) => entry.id),
+    ).toEqual(["a"]);
+  });
+
+  it("conta novas ofertas ignorando vistas e resgatadas", () => {
+    expect(countNew(items, new Set(["a"]), new Set())).toBe(2);
+    expect(countNew(items, new Set(["a", "b", "c"]), new Set())).toBe(0);
+    expect(countNew(items, new Set(["a", "b"]), new Set(["c"]))).toBe(0);
   });
 
   it("conta apenas resgatados presentes na lista", () => {

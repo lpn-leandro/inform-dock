@@ -16,6 +16,7 @@ vi.mock("../settings/settings.api", () => ({
     close: vi.fn(),
     setPlacement: vi.fn(),
     setHeight: vi.fn(),
+    setThickness: vi.fn(),
     setSpan: vi.fn(),
     setOpacity: vi.fn(),
     setTheme: vi.fn(),
@@ -35,6 +36,7 @@ const settings: Settings = {
   align: "top",
   available_height: 1080,
   thickness: 380,
+  custom_thickness: null,
   width: "full",
   offset: 0,
   available_width: 1920,
@@ -43,7 +45,8 @@ const settings: Settings = {
   autostart: false,
   opacity: 0.94,
   theme: "editorial",
-  modules: { notes: true, giveaways: true },
+  shortcut: "ctrl_space",
+  modules: { notes: true, giveaways: true, focus: true },
   version: "0.1.0",
   update_mode: "dev",
   update_repo: "",
@@ -57,6 +60,7 @@ const setUpdateRepoMock = vi.mocked(settingsApi.setUpdateRepo);
 const setOpacityMock = vi.mocked(settingsApi.setOpacity);
 const setAutostartMock = vi.mocked(settingsApi.setAutostart);
 const setPlacementMock = vi.mocked(settingsApi.setPlacement);
+const setThicknessMock = vi.mocked(settingsApi.setThickness);
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -68,6 +72,7 @@ beforeEach(() => {
   setOpacityMock.mockResolvedValue(undefined);
   setAutostartMock.mockResolvedValue(true);
   setPlacementMock.mockResolvedValue(undefined);
+  setThicknessMock.mockResolvedValue(undefined);
 });
 
 describe("usePanel", () => {
@@ -128,5 +133,19 @@ describe("usePanel", () => {
     expect(result.current.side).toBe("left");
     expect(setPlacementMock).toHaveBeenCalledWith("left", 1);
     await waitFor(() => expect(getMock.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  it("personaliza e restaura a largura do painel lateral", async () => {
+    const { result } = renderHook(() => usePanel());
+    await waitFor(() => expect(result.current.settings).not.toBeNull());
+
+    act(() => result.current.applyThickness(460));
+
+    expect(result.current.customThickness).toBe(460);
+    expect(setThicknessMock).toHaveBeenCalledWith(460, true);
+
+    act(() => result.current.applyThickness(null));
+    expect(result.current.customThickness).toBeNull();
+    expect(setThicknessMock).toHaveBeenLastCalledWith(null, true);
   });
 });

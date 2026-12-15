@@ -8,7 +8,7 @@ import type { ModuleId } from "../modules/modules.types";
 import type { ImportResult, MarkerMutationResult, RestoreResult } from "../notes/useNotesData";
 import { normalizeRepo, updateButtonLabel, updateStatusText } from "../updates/updates.logic";
 import type { UpdatesController } from "../updates/useUpdates";
-import type { Settings, SettingsTab, Side, Theme } from "./settings.types";
+import type { Settings, SettingsTab, ShortcutChoice, Side, Theme } from "./settings.types";
 
 const THEMES: { id: Theme; label: string; hint: string }[] = [
   { id: "editorial", label: "Editorial", hint: "mono, réguas de 1px" },
@@ -21,6 +21,7 @@ type SettingsScreenProps = {
   horizontal: boolean;
   customHeight: number | null;
   customWidth: number | null;
+  customThickness: number | null;
   theme: Theme;
   initialTab: SettingsTab;
   markers: Marker[];
@@ -29,9 +30,11 @@ type SettingsScreenProps = {
   onClose: () => void;
   onApplySettings: (side: Side, monitor: Settings["monitor"]) => void;
   onApplyHeight: (height: number | null) => void;
+  onApplyThickness: (thickness: number | null) => void;
   onApplyWidth: (width: number | null) => void;
   onApplyOpacity: (value: number, persist: boolean) => void;
   onApplyTheme: (theme: Theme) => void;
+  onApplyShortcut: (shortcut: ShortcutChoice) => void;
   onToggleAutostart: (enabled: boolean) => void;
   onApplyModule: (module: ModuleId, enabled: boolean) => void;
   onApplyUpdateRepo: (repo: string) => void;
@@ -52,6 +55,7 @@ export function SettingsScreen({
   horizontal,
   customHeight,
   customWidth,
+  customThickness,
   theme,
   initialTab,
   markers,
@@ -60,9 +64,11 @@ export function SettingsScreen({
   onClose,
   onApplySettings,
   onApplyHeight,
+  onApplyThickness,
   onApplyWidth,
   onApplyOpacity,
   onApplyTheme,
+  onApplyShortcut,
   onToggleAutostart,
   onApplyModule,
   onApplyUpdateRepo,
@@ -480,6 +486,32 @@ export function SettingsScreen({
 
           {!horizontal && (
             <>
+              <h2>Largura do painel</h2>
+              <div className="segmented">
+                <button
+                  type="button"
+                  data-active={customThickness === null}
+                  onClick={() => onApplyThickness(null)}
+                >
+                  Padrão
+                </button>
+                <button
+                  type="button"
+                  data-active={customThickness !== null}
+                  onClick={() =>
+                    onApplyThickness(customThickness ?? Math.round(settings?.thickness ?? 380))
+                  }
+                >
+                  Personalizada
+                </button>
+              </div>
+              {customThickness !== null && (
+                <p className="note">
+                  <strong>{Math.round(customThickness)} px</strong> de largura — arraste a alça na
+                  borda interna do painel.
+                </p>
+              )}
+
               <h2>Altura</h2>
               <div className="segmented">
                 <button
@@ -717,6 +749,25 @@ export function SettingsScreen({
             </span>
             <span className="switch" data-on={settings?.autostart ?? false} />
           </button>
+
+          <h2>Atalho global</h2>
+          <label className="setting-select">
+            <span className="setting-select-label">Abrir e fechar o painel</span>
+            <select
+              className="marker-input"
+              value={settings?.shortcut ?? "ctrl_space"}
+              onChange={(event) => onApplyShortcut(event.target.value as ShortcutChoice)}
+            >
+              <option value="ctrl_space">Ctrl + Espaço</option>
+              <option value="ctrl_shift_space">Ctrl + Shift + Espaço</option>
+              <option value="ctrl_alt_space">Ctrl + Alt + Espaço</option>
+              <option value="disabled">Desativado</option>
+            </select>
+          </label>
+          <p className="note">
+            Se outro programa já usa o atalho, escolha outra combinação. O painel continua abrindo
+            ao encostar o mouse na borda.
+          </p>
 
           <h2>Atualizações</h2>
           <dl className="diagnostics update-meta">

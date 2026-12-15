@@ -2,7 +2,7 @@ use serde::Serialize;
 use tauri::AppHandle;
 use tauri_plugin_autostart::ManagerExt;
 
-use crate::config::{Align, Modules, MonitorChoice, PanelHeight, Side, Theme};
+use crate::config::{Align, Modules, MonitorChoice, PanelHeight, ShortcutChoice, Side, Theme};
 use crate::panel::{Panel, geometry};
 use crate::platform::{layout, pick_screen, primary_screen, screens};
 
@@ -28,6 +28,8 @@ pub struct Settings {
     pub available_height: f64,
     /// Espessura atual do painel em pixels lógicos.
     pub thickness: f64,
+    /// Espessura personalizada (esquerda/direita); `None` usa o padrão.
+    pub custom_thickness: Option<f64>,
     pub width: PanelHeight,
     pub offset: f64,
     /// Largura útil do monitor em pixels lógicos.
@@ -42,6 +44,8 @@ pub struct Settings {
     pub opacity: f64,
     /// Tema visual em uso.
     pub theme: Theme,
+    /// Atalho global que alterna o painel.
+    pub shortcut: ShortcutChoice,
     /// Módulos de topo habilitados.
     pub modules: Modules,
     /// Versão do app em execução.
@@ -90,6 +94,7 @@ pub fn build_settings(app: &AppHandle, panel: &Panel) -> Settings {
         align: config.align,
         available_height,
         thickness: (h as f64 / scale).round(),
+        custom_thickness: config.thickness,
         width: config.width,
         offset: config.offset,
         available_width,
@@ -98,6 +103,7 @@ pub fn build_settings(app: &AppHandle, panel: &Panel) -> Settings {
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         opacity: config.opacity,
         theme: config.theme,
+        shortcut: config.shortcut,
         modules: config.modules,
         version: app.package_info().version.to_string(),
         update_mode: if cfg!(debug_assertions) {

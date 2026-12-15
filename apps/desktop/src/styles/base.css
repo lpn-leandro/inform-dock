@@ -412,6 +412,22 @@ button {
   cursor: default;
 }
 
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  margin-left: 4px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--accent, var(--ink));
+  color: #0b0b10;
+  font-size: 8.5px;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  vertical-align: 1px;
+}
+
 .tab-add {
   display: grid;
   place-items: center;
@@ -538,6 +554,35 @@ button {
   letter-spacing: 0.4px;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+.giveaway-filters {
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.giveaway-store-filter {
+  max-width: 108px;
+  padding: 1px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.giveaway-store-filter:hover {
+  color: var(--ink);
+}
+
+.giveaway-store-filter option {
+  background: var(--panel, #111);
+  color: var(--ink);
+  text-transform: none;
 }
 
 .filter-toggle {
@@ -1385,6 +1430,25 @@ kbd {
 
 .marker-input::placeholder {
   color: rgba(242, 242, 240, 0.4);
+}
+
+.setting-select {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.setting-select-label {
+  font-size: 12px;
+  color: var(--ink);
+}
+
+.setting-select .marker-input {
+  flex: 0 1 165px;
+  padding: 6px 0;
+  font-size: 10.5px;
+  cursor: pointer;
 }
 
 .marker-color {
@@ -2278,4 +2342,148 @@ kbd {
     margin-top: 12px;
     padding-top: 8px;
   }
+}
+
+/* ---------- foco ---------- */
+
+.focus {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 28px 24px 36px;
+  text-align: center;
+  overflow: auto;
+}
+
+.focus-dial {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(210px, 62vw);
+  aspect-ratio: 1;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.06), transparent 62%),
+    radial-gradient(circle, transparent 58%, rgba(255, 255, 255, 0.03) 59%, transparent 60%);
+}
+
+.focus-dial::after {
+  content: "";
+  position: absolute;
+  inset: 12px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.focus-dial-fill {
+  position: absolute;
+  top: 10px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.35;
+}
+
+.focus-dial-fill[data-running="true"] {
+  opacity: 1;
+  box-shadow: 0 0 10px 2px rgba(242, 242, 240, 0.35);
+  animation: focus-pulse 2s ease-in-out infinite;
+}
+
+@keyframes focus-pulse {
+  50% {
+    opacity: 0.45;
+    box-shadow: 0 0 4px 1px rgba(242, 242, 240, 0.15);
+  }
+}
+
+.focus-phase {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.focus-clock {
+  display: block;
+  margin-top: -2px;
+  font-family: var(--mono);
+  font-size: clamp(38px, 14vw, 54px);
+  font-weight: 300;
+  letter-spacing: -2px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.focus[data-phase="break"] .focus-clock {
+  color: var(--muted);
+}
+
+.focus-hint {
+  max-width: 280px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.focus-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.focus-actions .ghost-button {
+  padding: 8px 13px;
+}
+
+.focus-primary {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.focus-count {
+  margin: 4px 0 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.4px;
+  color: var(--muted);
+}
+
+.shell[data-theme="glass"] .focus-dial {
+  border: 0;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.16), transparent 58%),
+    rgba(255, 255, 255, 0.05);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, 0.16),
+    0 20px 40px -28px rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(16px) saturate(130%);
+  -webkit-backdrop-filter: blur(16px) saturate(130%);
+}
+
+.shell[data-theme="glass"] .focus-dial::after {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+.shell[data-theme="glass"] .focus-actions .ghost-button {
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+
+.shell[data-theme="glass"] .focus-actions .focus-primary {
+  background: var(--accent);
+  color: #0b0b10;
+  box-shadow: none;
 }

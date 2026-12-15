@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use rusqlite::{Connection, params};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager};
 use tracing::warn;
@@ -35,6 +35,11 @@ CREATE TABLE IF NOT EXISTS markers (
 "];
 
 const BACKUP_VERSION: u32 = 1;
+
+/// Chave em `meta` que guarda as ofertas marcadas como resgatadas.
+const CLAIMS_META_KEY: &str = "giveaways.claimed";
+const MAX_CLAIMS: usize = 500;
+const MAX_CLAIM_ID_CHARS: usize = 200;
 
 /// Limites defensivos para arquivos de backup importados.
 const MAX_IMPORT_BYTES: u64 = 16 * 1024 * 1024;
@@ -80,11 +85,19 @@ pub struct StorageSnapshot {
     pub markers: Vec<StoredMarker>,
 }
 
+/// Resultado da validação de um backup: dados de notas e marcações resgatadas.
+struct SanitizedBackup {
+    snapshot: StorageSnapshot,
+    claims: Vec<String>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct LoadedSnapshot {
     pub notes: Vec<StoredNote>,
     pub markers: Vec<StoredMarker>,
     pub initialized: bool,
+    /// Ofertas grátis marcadas como resgatadas.
+    pub claims: Vec<String>,
 }
 
 #[derive(Debug, Deserialize, Serialize)]
@@ -93,6 +106,8 @@ pub struct BackupSnapshot {
     pub version: u32,
     pub notes: Vec<StoredNote>,
     pub markers: Vec<StoredMarker>,
+    #[serde(default)]
+    pub claims: Vec<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -271,6 +286,67 @@ fn open(app: &AppHandle) -> AppResult<Connection> {
     Ok(connection)
 }
 
+/// Normaliza a lista de ofertas resgatadas vinda do banco ou de um backup.
+fn sanitize_claims(claims: Vec<String>) -> Vec<String> {
+    let mut seen = HashSet::new();
+    claims
+        .into_iter()
+        .filter_map(|claim| {
+            let id = claim.trim().to_string();
+            if id.is_empty() || id.chars().count() > MAX_CLAIM_ID_CHARS {
+                return None;
+            }
+            seen.insert(id.clone()).then_some(id)
+        })
+        .take(MAX_CLAIMS)
+        .collect()
+}
+
+fn load_claims_from(connection: &Connection) -> AppResult<Vec<String>> {
+    let raw = connection
+        .query_row(
+            "SELECT value FROM meta WHERE key = ?1",
+            [CLAIMS_META_KEY],
+            |row| row.get::<_, String>(0),
+        )
+        .optional()?;
+    let Some(raw) = raw else {
+        return Ok(Vec::new());
+    };
+    match serde_json::from_str::<Vec<String>>(&raw) {
+        Ok(claims) => Ok(sanitize_claims(claims)),
+        Err(err) => {
+            warn!(error = %err, "lista de ofertas resgatadas inválida; ignorando");
+            Ok(Vec::new())
+        }
+    }
+}
+
+fn write_claims(connection: &mut Connection, claims: &[String]) -> AppResult<()> {
+    let text = serde_json::to_string(&sanitize_claims(claims.to_vec()))?;
+    let transaction = connection.transaction()?;
+    transaction.execute(
+        "INSERT INTO meta (key, value) VALUES (?1, ?2)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+        params![CLAIMS_META_KEY, text],
+    )?;
+    transaction.commit()?;
+    Ok(())
+}
+
+/// Ofertas resgatadas guardadas no SQLite (entram no backup JSON).
+pub fn load_claims(app: &AppHandle) -> AppResult<Vec<String>> {
+    let _guard = lock_db();
+    let connection = open(app)?;
+    load_claims_from(&connection)
+}
+
+pub fn save_claims(app: &AppHandle, claims: &[String]) -> AppResult<()> {
+    let _guard = lock_db();
+    let mut connection = open(app)?;
+    write_claims(&mut connection, claims)
+}
+
 fn load_inner(app: &AppHandle) -> AppResult<LoadedSnapshot> {
     let connection = open(app)?;
     let initialized = connection
@@ -310,10 +386,16 @@ fn load_inner(app: &AppHandle) -> AppResult<LoadedSnapshot> {
         })?
         .collect::<Result<Vec<_>, _>>()?;
 
+    let claims = load_claims_from(&connection).unwrap_or_else(|err| {
+        warn!(error = %err, "não foi possível ler as ofertas resgatadas");
+        Vec::new()
+    });
+
     Ok(LoadedSnapshot {
         notes,
         markers,
         initialized,
+        claims,
     })
 }
 
@@ -403,7 +485,7 @@ fn check_import_size(size: u64) -> AppResult<()> {
 
 /// Normaliza o backup antes de importar: falha em vez de descartar registros
 /// silenciosamente e limpa referências a marcadores que não existem.
-pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
+fn sanitize_backup(backup: BackupSnapshot) -> AppResult<SanitizedBackup> {
     if backup.version != BACKUP_VERSION {
         return Err(AppError::Storage(format!(
             "versão de backup não suportada: {}",
@@ -411,6 +493,7 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
         )));
     }
     check_import_limits(backup.notes.len(), backup.markers.len())?;
+    let claims = sanitize_claims(backup.claims);
 
     let mut marker_ids = HashSet::new();
     let mut markers = Vec::with_capacity(backup.markers.len());
@@ -502,7 +585,10 @@ pub fn sanitize_backup(backup: BackupSnapshot) -> AppResult<StorageSnapshot> {
         notes.push(note);
     }
 
-    Ok(StorageSnapshot { notes, markers })
+    Ok(SanitizedBackup {
+        snapshot: StorageSnapshot { notes, markers },
+        claims,
+    })
 }
 
 fn write_atomic(path: &Path, text: &str) -> AppResult<()> {
@@ -531,6 +617,7 @@ pub fn export_to(app: &AppHandle, target: &Path) -> AppResult<usize> {
         version: BACKUP_VERSION,
         notes: snapshot.notes,
         markers: snapshot.markers,
+        claims: snapshot.claims,
     };
     let text = serde_json::to_string_pretty(&backup)?;
     write_atomic(target, &text)?;
@@ -544,11 +631,15 @@ pub fn import_from(app: &AppHandle, source: &Path) -> AppResult<ImportOutcome> {
     let text = fs::read_to_string(source)?;
     check_import_size(text.len() as u64)?;
     let backup = serde_json::from_str::<BackupSnapshot>(&text)?;
-    let snapshot = sanitize_backup(backup)?;
+    let sanitized = sanitize_backup(backup)?;
 
     let path = db_path(app)?;
     let pre_import = copy_to_backup(&path, "info-desk.pre-import")?;
-    save_inner(app, &snapshot)?;
+    save_inner(app, &sanitized.snapshot)?;
+    {
+        let mut connection = open(app)?;
+        write_claims(&mut connection, &sanitized.claims)?;
+    }
     let loaded = load_inner(app)?;
 
     Ok(ImportOutcome {
@@ -827,10 +918,11 @@ mod tests {
                 archived: false,
             }],
             markers: vec![],
+            claims: vec![],
         };
         let snapshot = sanitize_backup(backup).expect("sanitize");
-        assert_eq!(snapshot.notes[0].title, "nota");
-        assert_eq!(snapshot.notes[0].marker_id, None);
+        assert_eq!(snapshot.snapshot.notes[0].title, "nota");
+        assert_eq!(snapshot.snapshot.notes[0].marker_id, None);
 
         let duplicate = BackupSnapshot {
             version: 1,
@@ -853,6 +945,7 @@ mod tests {
                 },
             ],
             markers: vec![],
+            claims: vec![],
         };
         assert!(sanitize_backup(duplicate).is_err());
     }
@@ -867,8 +960,39 @@ mod tests {
                 name: "Casa".into(),
                 color: "vermelho".into(),
             }],
+            claims: vec![],
         };
         assert!(sanitize_backup(backup).is_err());
+    }
+
+    #[test]
+    fn sanitizes_and_stores_claims() {
+        let mut connection = in_memory();
+        write_claims(
+            &mut connection,
+            &[
+                " a ".into(),
+                "a".into(),
+                "".into(),
+                "b".into(),
+                "x".repeat(MAX_CLAIM_ID_CHARS + 1),
+            ],
+        )
+        .expect("claims");
+
+        assert_eq!(load_claims_from(&connection).expect("load"), vec!["a", "b"]);
+    }
+
+    #[test]
+    fn sanitize_keeps_claims_from_backup() {
+        let backup = BackupSnapshot {
+            version: 1,
+            notes: vec![],
+            markers: vec![],
+            claims: vec![" a ".into(), "a".into(), "b".into()],
+        };
+        let sanitized = sanitize_backup(backup).expect("sanitize");
+        assert_eq!(sanitized.claims, vec!["a", "b"]);
     }
 
     #[test]
@@ -877,6 +1001,7 @@ mod tests {
             version: 99,
             notes: vec![],
             markers: vec![],
+            claims: vec![],
         };
         assert!(sanitize_backup(backup).is_err());
     }

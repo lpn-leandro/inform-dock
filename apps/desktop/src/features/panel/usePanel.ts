@@ -9,18 +9,21 @@ import type {
   MonitorChoice,
   PanelState,
   Settings,
+  ShortcutChoice,
   Side,
   Theme,
 } from "../settings/settings.types";
 
 const MIN_HEIGHT = 220;
 const MIN_WIDTH = 320;
+const MIN_THICKNESS = 260;
 const DEFAULT_OPACITY = 0.94;
 
 type SizeMode = "up" | "down" | "left" | "right";
+type SizeAxis = "x" | "y" | "thickness";
 
 type SizeDrag = {
-  axis: "x" | "y";
+  axis: SizeAxis;
   mode: SizeMode;
   startX: number;
   startY: number;
@@ -127,6 +130,25 @@ export function usePanel() {
     [settings, side, refreshSettings],
   );
 
+  const applyThickness = useCallback(
+    (thickness: number | null) => {
+      const available = settings?.available_width || 1920;
+      const value =
+        thickness === null
+          ? null
+          : Math.round(Math.min(Math.max(thickness, MIN_THICKNESS), available));
+      setSettings((current) => (current ? { ...current, custom_thickness: value } : current));
+      settingsApi
+        .setThickness(value, true)
+        .then(refreshSettings)
+        .catch((error: unknown) => {
+          logger.error("Falha ao aplicar a largura do painel.", error);
+          void refreshSettings();
+        });
+    },
+    [settings?.available_width, refreshSettings],
+  );
+
   const applyWidth = useCallback(
     (width: number | null) => {
       if (!settings) return;
@@ -182,6 +204,17 @@ export function usePanel() {
     [refreshSettings],
   );
 
+  const applyShortcut = useCallback(
+    (shortcut: ShortcutChoice) => {
+      setSettings((current) => (current ? { ...current, shortcut } : current));
+      settingsApi.setShortcut(shortcut).catch((error: unknown) => {
+        logger.error("Falha ao aplicar o atalho global.", error);
+        void refreshSettings();
+      });
+    },
+    [refreshSettings],
+  );
+
   const applyModuleEnabled = useCallback(
     (module: ModuleId, enabled: boolean) => {
       setSettings((current) =>
@@ -224,13 +257,14 @@ export function usePanel() {
 
   const customHeight = typeof settings?.height === "number" ? settings.height : null;
   const customWidth = typeof settings?.width === "number" ? settings.width : null;
+  const customThickness = settings?.custom_thickness ?? null;
   const horizontal = side === "top" || side === "bottom";
   const theme = settings?.theme ?? "editorial";
 
   const beginSize =
-    (axis: "x" | "y", mode: SizeMode) => (event: ReactPointerEvent<HTMLDivElement>) => {
+    (axis: SizeAxis, mode: SizeMode) => (event: ReactPointerEvent<HTMLDivElement>) => {
       if (!settings) return;
-      const startValue = axis === "y" ? customHeight : customWidth;
+      const startValue = axis === "y" ? customHeight : axis === "x" ? customWidth : customThickness;
       if (startValue === null) return;
       event.preventDefault();
       event.currentTarget.setPointerCapture(event.pointerId);
@@ -265,6 +299,21 @@ export function usePanel() {
       return;
     }
 
+    if (drag.axis === "thickness") {
+      const delta = (event.screenX - drag.startX) / scale;
+      const raw = drag.mode === "right" ? drag.startValue + delta : drag.startValue - delta;
+      const next = Math.round(
+        Math.min(Math.max(raw, MIN_THICKNESS), settings.available_width || 1920),
+      );
+      if (next === drag.value) return;
+      drag.value = next;
+      setSettings((current) => (current ? { ...current, custom_thickness: next } : current));
+      void settingsApi.setThickness(next, false).catch((error: unknown) => {
+        logger.warn("Falha ao redimensionar a largura do painel.", error);
+      });
+      return;
+    }
+
     const delta = (event.screenX - drag.startX) / scale;
     const available = settings.available_width || 1920;
     let width = drag.mode === "right" ? drag.startValue + delta : drag.startValue - delta;
@@ -287,7 +336,9 @@ export function usePanel() {
     const call =
       drag.axis === "y"
         ? settingsApi.setHeight(drag.value, settings?.align ?? "top", true)
-        : settingsApi.setSpan(drag.value, drag.offset, true);
+        : drag.axis === "thickness"
+          ? settingsApi.setThickness(drag.value, true)
+          : settingsApi.setSpan(drag.value, drag.offset, true);
     void call.then(refreshSettings).catch((error: unknown) => {
       logger.error("Falha ao concluir redimensionamento.", error);
       void refreshSettings();
@@ -343,12 +394,15 @@ export function usePanel() {
     horizontal,
     customHeight,
     customWidth,
+    customThickness,
     refreshSettings,
     applySettings,
     applyHeight,
+    applyThickness,
     applyWidth,
     applyOpacity,
     applyTheme,
+    applyShortcut,
     applyAutostart,
     applyModuleEnabled,
     applyUpdateRepo,

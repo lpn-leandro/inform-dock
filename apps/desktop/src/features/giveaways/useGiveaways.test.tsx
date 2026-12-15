@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { giveawaysApi } from "./giveaways.api";
+import { saveSeen } from "./giveaways.storage";
 import type { GiveawaysPayload } from "./giveaways.types";
 import { useGiveaways } from "./useGiveaways";
 
@@ -79,6 +80,21 @@ describe("useGiveaways", () => {
 
     act(() => result.current.toggleClaimed("epic:zi"));
     expect(result.current.claimed.has("epic:zi")).toBe(false);
+  });
+
+  it("conta ofertas novas desde a última visita e zera ao marcar como vistas", async () => {
+    saveSeen(new Set(["outra:oferta"]));
+    const { result } = renderHook(() => useGiveaways(true));
+
+    await waitFor(() => expect(result.current.phase).toBe("ready"));
+    expect(result.current.newCount).toBe(1);
+
+    act(() => result.current.markSeen());
+    expect(result.current.newCount).toBe(0);
+    expect(JSON.parse(window.localStorage.getItem("info-desk.giveaways.seen") ?? "[]")).toEqual([
+      "outra:oferta",
+      "epic:zi",
+    ]);
   });
 
   it("abre o link de resgate", async () => {

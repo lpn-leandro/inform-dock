@@ -1,4 +1,7 @@
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useState } from "react";
+import { FocusScreen } from "./features/focus/FocusScreen";
+import { useFocusTimer } from "./features/focus/useFocusTimer";
 import { GiveawaysScreen } from "./features/giveaways/GiveawaysScreen";
 import { useGiveaways } from "./features/giveaways/useGiveaways";
 import { ModuleDisabledScreen } from "./features/modules/ModuleDisabledScreen";
@@ -19,11 +22,13 @@ export default function App() {
   const panel = usePanel();
   const notes = useNotesData();
   const updates = useUpdates();
+  const focus = useFocusTimer();
   const [view, setView] = useState<View>("notes");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const modules = panel.settings?.modules;
   const notesEnabled = isModuleEnabled(modules, "notes");
   const giveawaysEnabled = isModuleEnabled(modules, "giveaways");
+  const focusEnabled = isModuleEnabled(modules, "focus");
   const giveaways = useGiveaways(giveawaysEnabled);
   const fallbackModule =
     MODULE_DEFINITIONS.find((module) => isModuleEnabled(modules, module.id))?.id ?? null;
@@ -50,6 +55,21 @@ export default function App() {
     setView("settings");
   }, []);
 
+  useEffect(() => {
+    let unlisten: (() => void) | undefined;
+    let cancelled = false;
+    listen("panel:open-settings", () => openSettings())
+      .then((stop) => {
+        if (cancelled) stop();
+        else unlisten = stop;
+      })
+      .catch((error: unknown) => logger.warn("Falha ao ouvir a bandeja.", error));
+    return () => {
+      cancelled = true;
+      unlisten?.();
+    };
+  }, [openSettings]);
+
   return (
     <div className="shell" data-open={panel.open} data-side={panel.side} data-theme={panel.theme}>
       <div className="handle" aria-hidden="true" />
@@ -60,6 +80,7 @@ export default function App() {
           horizontal={panel.horizontal}
           customHeight={panel.customHeight}
           customWidth={panel.customWidth}
+          customThickness={panel.customThickness}
           beginSize={panel.beginSize}
           moveSize={panel.moveSize}
           endSize={panel.endSize}
@@ -74,6 +95,7 @@ export default function App() {
               active={activeModule === "notes"}
               open={panel.open}
               modules={modules}
+              badges={{ giveaways: giveaways.newCount }}
               tasks={notes.tasks}
               markers={notes.markers}
               markersById={notes.markersById}
@@ -100,7 +122,21 @@ export default function App() {
             <GiveawaysScreen
               active={activeModule === "giveaways"}
               modules={modules}
+              badges={{ giveaways: giveaways.newCount }}
               giveaways={giveaways}
+              onSelectModule={setView}
+              onOpenSettings={openSettings}
+              onClose={handleClose}
+            />
+          ) : null}
+        </div>
+
+        <div className="screen" hidden={view === "settings" || activeModule !== "focus"}>
+          {focusEnabled ? (
+            <FocusScreen
+              active={activeModule === "focus"}
+              modules={modules}
+              focus={focus}
               onSelectModule={setView}
               onOpenSettings={openSettings}
               onClose={handleClose}
@@ -125,6 +161,7 @@ export default function App() {
             horizontal={panel.horizontal}
             customHeight={panel.customHeight}
             customWidth={panel.customWidth}
+            customThickness={panel.customThickness}
             theme={panel.theme}
             initialTab={settingsTab}
             markers={notes.markers}
@@ -133,9 +170,11 @@ export default function App() {
             onClose={handleClose}
             onApplySettings={panel.applySettings}
             onApplyHeight={panel.applyHeight}
+            onApplyThickness={panel.applyThickness}
             onApplyWidth={panel.applyWidth}
             onApplyOpacity={panel.applyOpacity}
             onApplyTheme={panel.applyTheme}
+            onApplyShortcut={panel.applyShortcut}
             onToggleAutostart={panel.applyAutostart}
             onApplyModule={panel.applyModuleEnabled}
             onApplyUpdateRepo={panel.applyUpdateRepo}

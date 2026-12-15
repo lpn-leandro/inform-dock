@@ -16,6 +16,7 @@
     "format": "biome format --write .",
     "test": "npm run test --workspace @info-desk/desktop",
     "test:watch": "npm run test:watch --workspace @info-desk/desktop",
+    "test:e2e": "npm run test:e2e --workspace @info-desk/desktop",
     "test:coverage": "npm run test:coverage --workspace @info-desk/desktop",
     "check": "npm run typecheck && npm run lint && npm run test",
     "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",

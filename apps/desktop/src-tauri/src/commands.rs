@@ -3,13 +3,17 @@ use std::path::Path;
 use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
+use tauri_plugin_global_shortcut::GlobalShortcutExt;
 use tracing::error;
 
 use crate::config::{
-    Align, Config, MIN_OPACITY, MonitorChoice, PanelHeight, Side, Theme, save_config,
+    Align, Config, MIN_OPACITY, MonitorChoice, PanelHeight, ShortcutChoice, Side, Theme,
+    save_config,
 };
 use crate::db::{self, StorageSnapshot};
-use crate::panel::{MIN_HEIGHT, MIN_WIDTH, Panel, PanelState, collapse, emit_state, place, toggle};
+use crate::panel::{
+    MIN_HEIGHT, MIN_THICKNESS, MIN_WIDTH, Panel, PanelState, collapse, emit_state, place, toggle,
+};
 use crate::platform::layout;
 use crate::settings::{Settings, build_settings};
 
@@ -82,6 +86,30 @@ pub fn set_panel_height(
     }
 }
 
+/// Ajusta a espessura do painel nos modos esquerda/direita.
+/// `thickness: None` volta ao padrão.
+#[tauri::command]
+pub fn set_panel_thickness(
+    app: AppHandle,
+    panel: State<'_, Panel>,
+    thickness: Option<f64>,
+    persist: bool,
+) {
+    {
+        let mut config = panel.config.lock().unwrap();
+        config.thickness = thickness.map(|pixels| pixels.max(MIN_THICKNESS));
+        if persist {
+            persist_config(&app, &config);
+        }
+    }
+
+    let config = panel.config();
+    let (area, scale) = layout(&app, &config.monitor);
+    if let Some(window) = app.get_webview_window("main") {
+        place(&window, area, scale, &config);
+    }
+}
+
 /// Ajusta largura e/ou posição horizontal (modo topo/base).
 /// `width: None` significa largura total; `offset: None` mantém a posição atual.
 #[tauri::command]
@@ -130,6 +158,35 @@ pub fn set_theme(app: AppHandle, panel: State<'_, Panel>, theme: Theme) {
     persist_config(&app, &config);
 }
 
+/// Troca o atalho global. Se o novo atalho estiver ocupado, o anterior é
+/// restaurado e o erro chega à interface.
+#[tauri::command]
+pub fn set_shortcut(
+    app: AppHandle,
+    panel: State<'_, Panel>,
+    shortcut: ShortcutChoice,
+) -> Result<(), String> {
+    let previous = panel.config().shortcut;
+    let manager = app.global_shortcut();
+
+    if let Some(old) = previous.to_shortcut() {
+        let _ = manager.unregister(old);
+    }
+    if let Some(next) = shortcut.to_shortcut()
+        && let Err(err) = manager.register(next)
+    {
+        if let Some(old) = previous.to_shortcut() {
+            let _ = manager.register(old);
+        }
+        return Err(format!("Não foi possível registrar o atalho: {err}"));
+    }
+
+    let mut config = panel.config.lock().unwrap();
+    config.shortcut = shortcut;
+    persist_config(&app, &config);
+    Ok(())
+}
+
 /// Habilita/desabilita um módulo de topo. Módulos desconhecidos são recusados
 /// para que o `config.json` não acumule chaves inválidas.
 #[tauri::command]
@@ -143,6 +200,7 @@ pub fn set_module_enabled(
     match module.as_str() {
         "notes" => config.modules.notes = enabled,
         "giveaways" => config.modules.giveaways = enabled,
+        "focus" => config.modules.focus = enabled,
         other => return Err(format!("módulo desconhecido: {other}")),
     }
     persist_config(&app, &config);
@@ -176,6 +234,24 @@ pub async fn storage_load(app: AppHandle) -> Result<db::LoadedSnapshot, String> 
 pub async fn storage_save(app: AppHandle, snapshot: StorageSnapshot) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         db::save(&app, &snapshot).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+pub async fn giveaways_claimed_load(app: AppHandle) -> Result<Vec<String>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        db::load_claims(&app).map_err(|err| err.to_string())
+    })
+    .await
+    .map_err(|err| err.to_string())?
+}
+
+#[tauri::command]
+pub async fn giveaways_claimed_save(app: AppHandle, claimed: Vec<String>) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        db::save_claims(&app, &claimed).map_err(|err| err.to_string())
     })
     .await
     .map_err(|err| err.to_string())?

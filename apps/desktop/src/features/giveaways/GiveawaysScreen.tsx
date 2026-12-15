@@ -12,7 +12,9 @@ import type { SettingsTab } from "../settings/settings.types";
 import {
   formatEndsAt,
   type GiveawayFilter,
+  type GiveawayStoreFilter,
   kindLabel,
+  STORE_FILTERS,
   storeLabel,
   visibleGiveaways,
 } from "./giveaways.logic";
@@ -28,6 +30,7 @@ const FILTERS: { id: GiveawayFilter; label: string }[] = [
 type GiveawaysScreenProps = {
   active: boolean;
   modules: ModuleSettings | undefined;
+  badges?: Partial<Record<ModuleId, number>>;
   giveaways: GiveawaysController;
   onSelectModule: (module: ModuleId) => void;
   onOpenSettings: (tab?: SettingsTab) => void;
@@ -37,12 +40,18 @@ type GiveawaysScreenProps = {
 export function GiveawaysScreen({
   active,
   modules,
+  badges,
   giveaways,
   onSelectModule,
   onOpenSettings,
   onClose,
 }: GiveawaysScreenProps) {
   const [filter, setFilter] = useState<GiveawayFilter>("available");
+  const [store, setStore] = useState<GiveawayStoreFilter>("all");
+
+  useEffect(() => {
+    if (active) giveaways.markSeen();
+  }, [active, giveaways.markSeen]);
 
   useEffect(() => {
     if (!active) return;
@@ -55,10 +64,17 @@ export function GiveawaysScreen({
     return () => window.removeEventListener("keydown", onKey);
   }, [active, onClose]);
 
-  const available = giveaways.items.length - giveaways.claimedCount;
+  const storeItems = useMemo(
+    () => visibleGiveaways(giveaways.items, giveaways.claimed, "all", store),
+    [giveaways.items, giveaways.claimed, store],
+  );
+  const available = useMemo(
+    () => visibleGiveaways(giveaways.items, giveaways.claimed, "available", store).length,
+    [giveaways.items, giveaways.claimed, store],
+  );
   const items = useMemo(
-    () => visibleGiveaways(giveaways.items, giveaways.claimed, filter),
-    [giveaways.items, giveaways.claimed, filter],
+    () => visibleGiveaways(giveaways.items, giveaways.claimed, filter, store),
+    [giveaways.items, giveaways.claimed, filter, store],
   );
   const loading = giveaways.phase === "loading";
   const initialLoading = loading && giveaways.items.length === 0;
@@ -98,11 +114,12 @@ export function GiveawaysScreen({
       <ModuleTabs
         modules={modules}
         active="giveaways"
+        badges={badges}
         onSelect={onSelectModule}
         onOpenSettings={onOpenSettings}
       />
 
-      <nav className="filters" aria-label="Filtro de ofertas">
+      <nav className="filters giveaway-filters" aria-label="Filtro de ofertas">
         {FILTERS.map((item) => (
           <button
             key={item.id}
@@ -114,8 +131,20 @@ export function GiveawaysScreen({
             {item.label}
           </button>
         ))}
+        <select
+          className="giveaway-store-filter"
+          aria-label="Filtrar por loja"
+          value={store}
+          onChange={(event) => setStore(event.target.value as GiveawayStoreFilter)}
+        >
+          {STORE_FILTERS.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.label}
+            </option>
+          ))}
+        </select>
         <span className="stats">
-          {available} de {giveaways.items.length}
+          {available} de {storeItems.length}
         </span>
         <button
           className="filter-toggle"
@@ -157,7 +186,11 @@ export function GiveawaysScreen({
         <div className="empty">
           <span className="empty-ring" />
           <p>
-            {filter === "claimed" ? "Nenhuma oferta resgatada" : "Nenhuma oferta disponível agora"}
+            {filter === "claimed"
+              ? "Nenhuma oferta resgatada"
+              : store === "all"
+                ? "Nenhuma oferta disponível agora"
+                : `Nenhuma oferta da ${storeLabel(store)} agora`}
           </p>
           <span>
             {filter === "claimed"

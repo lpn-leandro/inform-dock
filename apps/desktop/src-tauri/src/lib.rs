@@ -10,9 +10,9 @@ mod updates;
 
 use std::sync::OnceLock;
 
-use tauri::Manager;
-use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
-use tracing::info;
+use tauri::{Emitter, Manager};
+use tauri_plugin_global_shortcut::{GlobalShortcutExt, ShortcutState};
+use tracing::{info, warn};
 use tracing_appender::non_blocking::WorkerGuard;
 use tracing_subscriber::EnvFilter;
 
@@ -75,6 +75,67 @@ fn init_logging() {
     }
 }
 
+/// Ícone na bandeja do sistema: clique abre/fecha o painel; menu traz atalhos.
+fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
+    use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
+    use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+
+    let open = MenuItem::with_id(app, "open", "Abrir painel", true, None::<&str>)?;
+    let settings = MenuItem::with_id(app, "settings", "Ajustes", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", "Sair", true, None::<&str>)?;
+    let menu = Menu::with_items(
+        app,
+        &[
+            &open,
+            &settings,
+            &PredefinedMenuItem::separator(app)?,
+            &quit,
+        ],
+    )?;
+
+    let mut builder = TrayIconBuilder::with_id("main")
+        .tooltip("Info Desk")
+        .menu(&menu)
+        .show_menu_on_left_click(false)
+        .on_menu_event(|app, event| match event.id.as_ref() {
+            "open" => {
+                if let Some(panel) = app.try_state::<Panel>() {
+                    toggle(app, panel.inner());
+                }
+            }
+            "settings" => {
+                if let Some(panel) = app.try_state::<Panel>()
+                    && !panel.is_open()
+                {
+                    toggle(app, panel.inner());
+                }
+                let _ = app.emit("panel:open-settings", ());
+            }
+            "quit" => app.exit(0),
+            _ => {}
+        })
+        .on_tray_icon_event(|tray, event| {
+            if let TrayIconEvent::Click {
+                button: MouseButton::Left,
+                button_state: MouseButtonState::Up,
+                ..
+            } = event
+            {
+                let app = tray.app_handle();
+                if let Some(panel) = app.try_state::<Panel>() {
+                    toggle(app, panel.inner());
+                }
+            }
+        });
+
+    if let Some(icon) = app.default_window_icon() {
+        builder = builder.icon(icon.clone());
+    }
+
+    builder.build(app)?;
+    Ok(())
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     init_logging();
@@ -111,9 +172,11 @@ pub fn run() {
             commands::get_settings,
             commands::set_settings,
             commands::set_panel_height,
+            commands::set_panel_thickness,
             commands::set_panel_span,
             commands::set_panel_opacity,
             commands::set_theme,
+            commands::set_shortcut,
             commands::set_module_enabled,
             giveaways::giveaways_fetch,
             commands::open_external,
@@ -125,6 +188,8 @@ pub fn run() {
             commands::app_quit,
             commands::storage_load,
             commands::storage_save,
+            commands::giveaways_claimed_load,
+            commands::giveaways_claimed_save,
             commands::storage_export,
             commands::storage_import,
             commands::storage_diagnostics,
@@ -138,10 +203,17 @@ pub fn run() {
             let panel = Panel::new(config);
             app.manage(panel.clone());
 
-            let shortcut = Shortcut::new(Some(Modifiers::CONTROL), Code::Space);
-            app.global_shortcut()
-                .register(shortcut)
-                .map_err(|err| format!("nao foi possivel registrar Ctrl+Space: {err}"))?;
+            if let Err(err) = setup_tray(app) {
+                // Sem bandeja o app continua funcionando pelo atalho e pela borda.
+                warn!(error = %err, "não foi possível criar o ícone da bandeja");
+            }
+
+            if let Some(shortcut) = panel.config().shortcut.to_shortcut()
+                && let Err(err) = app.global_shortcut().register(shortcut)
+            {
+                // Um atalho já usado por outro app não pode impedir o Info Desk de abrir.
+                warn!(error = %err, "não foi possível registrar o atalho global; o app segue sem ele");
+            }
 
             info!("info-desk iniciado");
 
