@@ -160,6 +160,7 @@ instância existente e encerra o segundo processo.
 - [ADR 0005 — Módulos ativáveis](adr/0005-modulos-ativaveis.md)
 - [ADR 0006 — Atualizações](adr/0006-atualizacoes.md)
 - [ADR 0007 — Ofertas grátis](adr/0007-ofertas-gratis.md)
+- [ADR 0008 — Núcleo compartilhado e cascas por plataforma](adr/0008-multiplataforma.md)
 
 ## Acessibilidade
 

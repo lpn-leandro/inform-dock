@@ -229,3 +229,6 @@ sem apagar a lista inteira.
 - A bandeja usa o ícone padrão do app; não há menu de contexto específico por módulo.
 - A versão instalada só verifica atualizações depois que `updates.repo` aponta para um
   repositório GitHub com releases assinadas.
+- Não existe versão web ou mobile. O caminho para crescer (núcleo compartilhado e cascas
+  por plataforma) está registrado no
+  [ADR 0008](docs/adr/0008-multiplataforma.md), mas não há implementação prevista.
