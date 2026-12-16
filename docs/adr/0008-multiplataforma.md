@@ -53,7 +53,6 @@ a UI ao Tauri.
   atalho, autostart e bandeja fora do desktop.
 - A web precisa de implementação de settings/estado no navegador, layout responsivo e um
   proxy para as ofertas.
-- A licença da ABC Diatype Plus precisa ser revista antes de qualquer publicação web.
 - Mobile nativo implica Android Studio/Xcode, contas de loja, certificados e revisão —
   custo que só se justifica com uso real.
 - Sincronização entre dispositivos **não** vem de graça: o backup JSON manual continua

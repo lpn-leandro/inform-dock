@@ -89,7 +89,5 @@ O updater só instala versões com assinatura válida e versão maior que a atua
 
 ### Licenciamento de fontes
 
-- `DMMono-*.woff2`: SIL Open Font License, redistribuição permitida.
-- `ABCDiatypePlusVariable.woff2`: fonte comercial; é necessário adquirir licença de
-  incorporação/distribuição antes de publicar o app. Enquanto isso, o app deve ser
-  tratado como uso interno.
+- `DMMono-*.woff2`: SIL Open Font License 1.1, redistribuição permitida.
+- `InterVariable.woff2`: SIL Open Font License 1.1, redistribuição permitida.

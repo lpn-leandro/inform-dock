@@ -76,15 +76,12 @@ A arquitetura completa e as decisões estão em [`ARCHITECTURE.md`](ARCHITECTURE
 
 ## Identidade visual
 
-- **Tipografia:** ABC Diatype Plus Variable (Dinamo) para títulos e para os temas de vidro; DM Mono (OFL) para a interface do tema editorial. Ambas em `apps/desktop/src/assets/fonts`.
-  A ABC Diatype Plus é uma fonte **comercial**: os arquivos estão no projeto apenas para avaliação. A licença da Dinamo
-  proíbe redistribuição, então antes de distribuir o app é preciso comprar a licença em
-  [abcdinamo.com](https://abcdinamo.com) ou trocar por uma alternativa livre. A DM Mono é livre (SIL OFL).
+- **Tipografia:** Inter Variable (SIL OFL) para títulos e para o tema de vidro; DM Mono (SIL OFL) para a interface do tema editorial. Ambas em `apps/desktop/src/assets/fonts`.
 - **Cores:** preto e branco como base, com tons de cinza para superfícies, bordas e estados.
   Não há cor de destaque.
 - **Temas:**
   - **Editorial:** inspirado em layouts editoriais/suíços — DM Mono em caixa alta, réguas de 1px, cantos retos e linhas de tarefa chapadas.
-  - **Vidro escuro:** painel quase preto com cartões de vidro arredondados e ABC Diatype Plus.
+  - **Vidro escuro:** painel quase preto com cartões de vidro arredondados e Inter.
 - **Superfícies:** a opacidade do painel é ajustável; as notas usam vidro flat nos temas de vidro e linhas de 1px no editorial.
 
 ## Desenvolvimento

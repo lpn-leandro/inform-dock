@@ -28,10 +28,12 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 │ WebView (React + TypeScript) │
 │  features/notes              │
 │  features/markers            │
+│  features/giveaways          │
+│  features/focus              │
+│  features/modules            │
 │  features/panel              │
 │  features/settings           │
 │  features/updates            │
-│  features/giveaways          │
 │  shared/ (storage, ui, lib)  │
 └──────────────┬───────────────┘
                │ IPC (invoke/listen)
@@ -69,8 +71,10 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
   como fallback (dev web e ambiente restrito).
 - `apps/desktop/src/shared/ui`: ícones, `ErrorBoundary` e as primitivas visuais em
   `primitives/` (`SegmentedControl`, `OptionCard`, `SwitchRow`, `IconButton`).
-- `apps/desktop/src/styles`: fontes, tokens, base e o tema de vidro. `apps/desktop/src/App.css`
-  apenas importa as camadas.
+- `apps/desktop/src/styles`: fontes, tokens, base (`editorial`) e o tema de vidro (`themes/glass.css`).
+  `apps/desktop/src/App.css` apenas importa as camadas. **Regra de layout:** toda implementação ou
+  correção que altere layout, espaçamento ou componentes visuais deve ser verificada e ajustada nos
+  **dois temas** (`editorial` e `glass`), incluindo os modos horizontais (`top`/`bottom`).
 
 ### Módulos
 
@@ -90,7 +94,8 @@ O comando `giveaways_fetch` consulta duas fontes em paralelo lógico e mescla o 
 
 As ofertas vencidas são descartadas comparando a data atual em UTC com `ends_at`. Títulos
 normalizados evitam duplicatas entre as fontes, com prioridade para o link oficial da Epic.
-O frontend guarda os ids resgatados em `localStorage`, então o estado não passa pelo SQLite.
+Os ids resgatados são persistidos no SQLite (`giveaways_claimed_load` / `giveaways_claimed_save`,
+entrando no backup JSON) com fallback em `localStorage` para o modo navegador.
 
 ### Atualizações
 
@@ -179,4 +184,3 @@ instância existente e encerra o segundo processo.
 - Assinatura dos instaladores e updater automático ainda não estão configurados
   (ver `docs/RELEASE.md`).
 - O `Ctrl+Space` pode conflitar com PowerToys/IME em algumas máquinas.
-- A fonte ABC Diatype Plus é comercial e precisa de licença própria para distribuição.

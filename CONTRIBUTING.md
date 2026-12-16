@@ -59,8 +59,11 @@ Regras práticas:
 - Comandos Rust novos entram em `apps/desktop/src-tauri/src/commands.rs` e são registrados
   em `lib.rs`.
 - Textos da interface em pt-BR.
-- O tema editorial usa cantos retos e réguas de 1 px; o tema de vidro usa cartões
-  arredondados. Mudanças visuais devem preservar os dois.
+- **Regra obrigatória de layout duplo**: o tema `editorial` (`apps/desktop/src/styles/base.css`)
+  usa cantos retos e réguas de 1 px, enquanto o tema `glass` (`apps/desktop/src/styles/themes/glass.css`)
+  usa cartões e pílulas arredondadas. **Sempre que uma implementação ou correção mexer no layout,
+  espaçamento ou componentes visuais, é obrigatório revisar e ajustar ambos os layouts** (inclusive
+  nos modos horizontais `top`/`bottom`).
 - Não commitar chaves, certificados ou artefatos de build (`**/src-tauri/target`,
   `dist`, `coverage`).
 
