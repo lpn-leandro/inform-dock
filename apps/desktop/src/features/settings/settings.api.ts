@@ -22,6 +22,10 @@ export const settingsApi = {
     return invoke<PanelState>("panel_state");
   },
 
+  open(): Promise<void> {
+    return invoke("panel_open");
+  },
+
   toggle(): Promise<void> {
     return invoke("panel_toggle");
   },

@@ -167,6 +167,7 @@ pub fn run() {
         )
         .invoke_handler(tauri::generate_handler![
             commands::panel_state,
+            commands::panel_open,
             commands::panel_close,
             commands::panel_toggle,
             commands::get_settings,

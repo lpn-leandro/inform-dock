@@ -3,7 +3,7 @@ import { ChevronRightIcon, GearIcon } from "../../shared/ui/icons";
 import { ModuleTabs } from "../modules/ModuleTabs";
 import type { ModuleId, ModuleSettings } from "../modules/modules.types";
 import type { SettingsTab } from "../settings/settings.types";
-import { formatClock, phaseLabel } from "./focus.logic";
+import { FOCUS_PRESETS, formatClock, getPreset, phaseLabel } from "./focus.logic";
 import type { FocusController } from "./useFocusTimer";
 
 type FocusScreenProps = {
@@ -35,6 +35,7 @@ export function FocusScreen({
   }, [active, onClose]);
 
   const phase = phaseLabel(focus.phase);
+  const activePreset = getPreset(focus.preset);
 
   return (
     <>
@@ -76,6 +77,22 @@ export function FocusScreen({
       />
 
       <div className="focus" data-phase={focus.phase}>
+        <fieldset className="focus-presets" aria-label="Ciclo Pomodoro">
+          {FOCUS_PRESETS.map((preset) => (
+            <button
+              key={preset.id}
+              type="button"
+              className="focus-preset"
+              data-active={focus.preset === preset.id}
+              aria-pressed={focus.preset === preset.id}
+              title={`${preset.focusMinutes} min de foco e ${preset.breakMinutes} min de pausa`}
+              onClick={() => focus.selectPreset(preset.id)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </fieldset>
+
         <div className="focus-dial">
           <span className="focus-dial-fill" data-running={focus.running} aria-hidden="true" />
           <p className="focus-phase">{phase}</p>
@@ -85,8 +102,8 @@ export function FocusScreen({
         </div>
         <p className="focus-hint">
           {focus.phase === "focus"
-            ? "25 minutos de concentração, sem trocar de janela."
-            : "5 minutos para levantar, beber água e descansar os olhos."}
+            ? `${activePreset.focusMinutes} minutos de concentração, sem trocar de janela.`
+            : `${activePreset.breakMinutes} minutos para levantar, beber água e descansar os olhos.`}
         </p>
 
         <div className="focus-actions">

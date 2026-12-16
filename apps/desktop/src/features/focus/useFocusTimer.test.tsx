@@ -64,4 +64,23 @@ describe("useFocusTimer", () => {
 
     expect(result.current.remaining).toBe(FOCUS_SECONDS - 11);
   });
+
+  it("troca de ciclo mantendo 25/5 como padrão e chama onPhaseComplete ao terminar", () => {
+    vi.useFakeTimers();
+    const onPhaseComplete = vi.fn();
+    const { result } = renderHook(() => useFocusTimer({ onPhaseComplete }));
+
+    expect(result.current.preset).toBe("25-5");
+
+    act(() => result.current.selectPreset("15-3"));
+    expect(result.current.preset).toBe("15-3");
+    expect(result.current.remaining).toBe(15 * 60);
+
+    act(() => result.current.start());
+    act(() => vi.advanceTimersByTime(15 * 60 * 1000));
+
+    expect(onPhaseComplete).toHaveBeenCalledWith("focus");
+    expect(result.current.phase).toBe("break");
+    expect(result.current.remaining).toBe(3 * 60);
+  });
 });

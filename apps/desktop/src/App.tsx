@@ -22,13 +22,24 @@ export default function App() {
   const panel = usePanel();
   const notes = useNotesData();
   const updates = useUpdates();
-  const focus = useFocusTimer();
   const [view, setView] = useState<View>("notes");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const modules = panel.settings?.modules;
   const notesEnabled = isModuleEnabled(modules, "notes");
   const giveawaysEnabled = isModuleEnabled(modules, "giveaways");
   const focusEnabled = isModuleEnabled(modules, "focus");
+  const { close, openPanel, quit } = panel;
+
+  const handleFocusPhaseComplete = useCallback(() => {
+    if (focusEnabled) {
+      setView("focus");
+    }
+    openPanel().catch((error: unknown) =>
+      logger.warn("Falha ao abrir o painel ao concluir o foco.", error),
+    );
+  }, [focusEnabled, openPanel]);
+
+  const focus = useFocusTimer({ onPhaseComplete: handleFocusPhaseComplete });
   const giveaways = useGiveaways(giveawaysEnabled);
   const fallbackModule =
     MODULE_DEFINITIONS.find((module) => isModuleEnabled(modules, module.id))?.id ?? null;
@@ -40,7 +51,6 @@ export default function App() {
     if (!isModuleEnabled(modules, view)) setView(fallbackModule ?? "notes");
   }, [modules, view, fallbackModule]);
 
-  const { close, quit } = panel;
   const { flush } = notes;
 
   const handleClose = useCallback(() => {

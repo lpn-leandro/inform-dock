@@ -413,6 +413,7 @@ export function usePanel() {
     moveMove,
     endMove,
     close: settingsApi.close,
+    openPanel: settingsApi.open,
     toggle: settingsApi.toggle,
     quit: settingsApi.quit,
     setAutostart: settingsApi.setAutostart,

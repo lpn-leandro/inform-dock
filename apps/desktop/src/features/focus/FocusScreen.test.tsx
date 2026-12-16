@@ -8,6 +8,7 @@ import type { FocusController } from "./useFocusTimer";
 function controller(overrides: Partial<FocusController> = {}): FocusController {
   return {
     phase: "focus",
+    preset: "25-5",
     remaining: 25 * 60,
     running: false,
     completed: 0,
@@ -16,6 +17,7 @@ function controller(overrides: Partial<FocusController> = {}): FocusController {
     toggle: vi.fn(),
     reset: vi.fn(),
     skip: vi.fn(),
+    selectPreset: vi.fn(),
     ...overrides,
   };
 }
@@ -69,5 +71,15 @@ describe("FocusScreen", () => {
 
     expect(focus.reset).toHaveBeenCalledOnce();
     expect(focus.skip).toHaveBeenCalledOnce();
+  });
+
+  it("permite trocar o ciclo do pomodoro", async () => {
+    const user = userEvent.setup();
+    const focus = renderScreen();
+
+    expect(screen.getByRole("button", { name: "25/5" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(screen.getByRole("button", { name: "50/10" }));
+
+    expect(focus.selectPreset).toHaveBeenCalledWith("50-10");
   });
 });

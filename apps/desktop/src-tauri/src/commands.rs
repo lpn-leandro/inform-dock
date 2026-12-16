@@ -13,7 +13,8 @@ use crate::config::{
 use crate::db::{self, StorageSnapshot};
 use crate::error::{AppError, AppResult};
 use crate::panel::{
-    MIN_HEIGHT, MIN_THICKNESS, MIN_WIDTH, Panel, PanelState, collapse, emit_state, place, toggle,
+    MIN_HEIGHT, MIN_THICKNESS, MIN_WIDTH, Panel, PanelState, collapse, emit_state, open, place,
+    toggle,
 };
 use crate::platform::layout;
 use crate::settings::{Settings, build_settings};
@@ -24,6 +25,11 @@ pub fn panel_state(panel: State<'_, Panel>) -> PanelState {
         open: panel.is_open(),
         side: panel.side(),
     }
+}
+
+#[tauri::command]
+pub fn panel_open(app: AppHandle, panel: State<'_, Panel>) {
+    open(&app, &panel);
 }
 
 #[tauri::command]

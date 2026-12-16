@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  BREAK_SECONDS,
+  DEFAULT_FOCUS_PRESET,
   durationFor,
   FOCUS_SECONDS,
   type FocusPhase,
+  type FocusPresetId,
   nextPhase,
   tick,
 } from "./focus.logic";
+import { playFocusFinish, playFocusStart } from "./focus.sound";
 
 export type FocusController = {
   phase: FocusPhase;
+  preset: FocusPresetId;
   remaining: number;
   running: boolean;
   completed: number;
@@ -18,10 +21,16 @@ export type FocusController = {
   toggle: () => void;
   reset: () => void;
   skip: () => void;
+  selectPreset: (preset: FocusPresetId) => void;
 };
 
-export function useFocusTimer(): FocusController {
+type UseFocusTimerOptions = {
+  onPhaseComplete?: (completedPhase: FocusPhase) => void;
+};
+
+export function useFocusTimer(options?: UseFocusTimerOptions): FocusController {
   const [phase, setPhase] = useState<FocusPhase>("focus");
+  const [preset, setPreset] = useState<FocusPresetId>(DEFAULT_FOCUS_PRESET);
   const [remaining, setRemaining] = useState(FOCUS_SECONDS);
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(0);
@@ -29,8 +38,14 @@ export function useFocusTimer(): FocusController {
   const phaseRef = useRef(phase);
   phaseRef.current = phase;
 
+  const presetRef = useRef(preset);
+  presetRef.current = preset;
+
   const remainingRef = useRef(remaining);
   remainingRef.current = remaining;
+
+  const onPhaseCompleteRef = useRef(options?.onPhaseComplete);
+  onPhaseCompleteRef.current = options?.onPhaseComplete;
 
   const targetEndRef = useRef<number | null>(null);
 
@@ -53,38 +68,76 @@ export function useFocusTimer(): FocusController {
         return;
       }
 
-      const next = tick(phaseRef.current, 1);
+      const finishedPhase = phaseRef.current;
+      const next = tick(finishedPhase, 1, presetRef.current);
       phaseRef.current = next.phase;
       remainingRef.current = next.remaining;
       targetEndRef.current = Date.now() + next.remaining * 1000;
       setPhase(next.phase);
       setRemaining(next.remaining);
       if (next.completed) setCompleted((value) => value + 1);
+      playFocusFinish();
+      onPhaseCompleteRef.current?.(finishedPhase);
     }, 1000);
 
     return () => window.clearInterval(timer);
   }, [running]);
 
-  const start = useCallback(() => setRunning(true), []);
+  const start = useCallback(() => {
+    setRunning((current) => {
+      if (!current) playFocusStart();
+      return true;
+    });
+  }, []);
+
   const pause = useCallback(() => setRunning(false), []);
-  const toggle = useCallback(() => setRunning((current) => !current), []);
+
+  const toggle = useCallback(() => {
+    setRunning((current) => {
+      if (!current) playFocusStart();
+      return !current;
+    });
+  }, []);
 
   const reset = useCallback(() => {
     setRunning(false);
-    const fresh = durationFor(phase);
+    const fresh = durationFor(phaseRef.current, presetRef.current);
     remainingRef.current = fresh;
     setRemaining(fresh);
-  }, [phase]);
+  }, []);
 
   const skip = useCallback(() => {
     setRunning(false);
-    const next = nextPhase(phase);
-    const fresh = next === "break" ? BREAK_SECONDS : FOCUS_SECONDS;
+    const next = nextPhase(phaseRef.current);
+    const fresh = durationFor(next, presetRef.current);
     phaseRef.current = next;
     remainingRef.current = fresh;
     setPhase(next);
     setRemaining(fresh);
-  }, [phase]);
+  }, []);
 
-  return { phase, remaining, running, completed, start, pause, toggle, reset, skip };
+  const selectPreset = useCallback((nextPreset: FocusPresetId) => {
+    setRunning(false);
+    presetRef.current = nextPreset;
+    phaseRef.current = "focus";
+    const fresh = durationFor("focus", nextPreset);
+    remainingRef.current = fresh;
+    setPreset(nextPreset);
+    setPhase("focus");
+    setRemaining(fresh);
+  }, []);
+
+  return {
+    phase,
+    preset,
+    remaining,
+    running,
+    completed,
+    start,
+    pause,
+    toggle,
+    reset,
+    skip,
+    selectPreset,
+  };
 }

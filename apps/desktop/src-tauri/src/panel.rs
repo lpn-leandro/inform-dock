@@ -213,9 +213,8 @@ pub fn collapse(app: &AppHandle, panel: &Panel) {
     });
 }
 
-pub fn toggle(app: &AppHandle, panel: &Panel) {
+pub fn open(app: &AppHandle, panel: &Panel) {
     if panel.is_open() {
-        collapse(app, panel);
         return;
     }
     let Some(window) = app.get_webview_window("main") else {
@@ -223,6 +222,14 @@ pub fn toggle(app: &AppHandle, panel: &Panel) {
     };
     let (area, scale) = layout(app, &panel.monitor());
     expand(app, &window, area, scale, true, true, panel);
+}
+
+pub fn toggle(app: &AppHandle, panel: &Panel) {
+    if panel.is_open() {
+        collapse(app, panel);
+        return;
+    }
+    open(app, panel);
 }
 
 pub fn spawn_poller(app: AppHandle, panel: Panel) {
