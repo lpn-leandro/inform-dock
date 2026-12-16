@@ -8,6 +8,7 @@ use tauri_plugin_updater::UpdaterExt;
 use url::Url;
 
 use crate::commands::persist_config;
+use crate::error::{AppError, AppResult};
 use crate::panel::Panel;
 
 /// Canal de atualização embutido: releases do GitHub.
@@ -90,7 +91,7 @@ pub fn find_repo_root(start: &Path) -> Option<PathBuf> {
 }
 
 fn release_repo(panel: &Panel) -> Option<String> {
-    let config = panel.config.lock().unwrap();
+    let config = panel.lock_config();
     normalize_repo(&config.updates.repo)
 }
 
@@ -106,7 +107,7 @@ fn updater_for(app: &AppHandle, repo: &str) -> Result<tauri_plugin_updater::Upda
 }
 
 #[tauri::command]
-pub async fn check_update(app: AppHandle, panel: State<'_, Panel>) -> Result<UpdateCheck, String> {
+pub async fn check_update(app: AppHandle, panel: State<'_, Panel>) -> AppResult<UpdateCheck> {
     let current_version = app.package_info().version.to_string();
     if is_dev() {
         return Ok(UpdateCheck {
@@ -118,13 +119,14 @@ pub async fn check_update(app: AppHandle, panel: State<'_, Panel>) -> Result<Upd
         });
     }
 
-    let repo = release_repo(&panel)
-        .ok_or_else(|| "Configure o repositório GitHub em Ajustes → Atualizações.".to_string())?;
-    let updater = updater_for(&app, &repo)?;
+    let repo = release_repo(&panel).ok_or_else(|| {
+        AppError::Message("Configure o repositório GitHub em Ajustes → Atualizações.".into())
+    })?;
+    let updater = updater_for(&app, &repo).map_err(AppError::Message)?;
     let found = updater
         .check()
         .await
-        .map_err(|err| format!("Falha ao verificar atualizações: {err}"))?;
+        .map_err(|err| AppError::Message(format!("Falha ao verificar atualizações: {err}")))?;
 
     let available = found.map(|update| AvailableUpdate {
         version: update.version,
@@ -146,18 +148,21 @@ pub async fn check_update(app: AppHandle, panel: State<'_, Panel>) -> Result<Upd
 }
 
 #[tauri::command]
-pub async fn install_update(app: AppHandle, panel: State<'_, Panel>) -> Result<(), String> {
+pub async fn install_update(app: AppHandle, panel: State<'_, Panel>) -> AppResult<()> {
     if is_dev() {
-        return Err("A instalação de atualizações só existe na versão publicada.".into());
+        return Err(AppError::Message(
+            "A instalação de atualizações só existe na versão publicada.".into(),
+        ));
     }
-    let repo = release_repo(&panel)
-        .ok_or_else(|| "Configure o repositório GitHub em Ajustes → Atualizações.".to_string())?;
-    let updater = updater_for(&app, &repo)?;
+    let repo = release_repo(&panel).ok_or_else(|| {
+        AppError::Message("Configure o repositório GitHub em Ajustes → Atualizações.".into())
+    })?;
+    let updater = updater_for(&app, &repo).map_err(AppError::Message)?;
     let update = updater
         .check()
         .await
-        .map_err(|err| format!("Falha ao verificar atualizações: {err}"))?
-        .ok_or_else(|| "Nenhuma atualização disponível.".to_string())?;
+        .map_err(|err| AppError::Message(format!("Falha ao verificar atualizações: {err}")))?
+        .ok_or_else(|| AppError::Message("Nenhuma atualização disponível.".into()))?;
 
     let handle = app.clone();
     update
@@ -168,7 +173,7 @@ pub async fn install_update(app: AppHandle, panel: State<'_, Panel>) -> Result<(
             || {},
         )
         .await
-        .map_err(|err| format!("Falha ao instalar atualização: {err}"))?;
+        .map_err(|err| AppError::Message(format!("Falha ao instalar atualização: {err}")))?;
 
     // No Windows o instalador encerra o app; nas demais plataformas reiniciamos.
     #[cfg(not(windows))]
@@ -179,23 +184,26 @@ pub async fn install_update(app: AppHandle, panel: State<'_, Panel>) -> Result<(
 
 /// Em desenvolvimento, recompila a partir do código e abre o build resultante.
 #[tauri::command]
-pub fn dev_rebuild(app: AppHandle) -> Result<(), String> {
+pub fn dev_rebuild(app: AppHandle) -> AppResult<()> {
     if !is_dev() {
-        return Err("Disponível apenas em desenvolvimento.".into());
+        return Err(AppError::Message(
+            "Disponível apenas em desenvolvimento.".into(),
+        ));
     }
 
-    let exe = std::env::current_exe()
-        .map_err(|err| format!("Não foi possível localizar o executável: {err}"))?;
+    let exe = std::env::current_exe().map_err(|err| {
+        AppError::Message(format!("Não foi possível localizar o executável: {err}"))
+    })?;
     let root = exe
         .parent()
         .and_then(find_repo_root)
-        .ok_or_else(|| "Raiz do repositório não encontrada.".to_string())?;
+        .ok_or_else(|| AppError::Message("Raiz do repositório não encontrada.".into()))?;
     let script = root.join("scripts").join("dev-rebuild.ps1");
     if !script.is_file() {
-        return Err(format!(
+        return Err(AppError::Message(format!(
             "Script de build não encontrado: {}",
             script.display()
-        ));
+        )));
     }
     let release = root
         .join("apps")
@@ -231,7 +239,7 @@ pub fn dev_rebuild(app: AppHandle) -> Result<(), String> {
 
     command
         .spawn()
-        .map_err(|err| format!("Falha ao iniciar a recompilação: {err}"))?;
+        .map_err(|err| AppError::Message(format!("Falha ao iniciar a recompilação: {err}")))?;
 
     let handle = app.clone();
     std::thread::spawn(move || {
@@ -243,17 +251,14 @@ pub fn dev_rebuild(app: AppHandle) -> Result<(), String> {
 }
 
 #[tauri::command]
-pub fn set_update_repo(
-    app: AppHandle,
-    panel: State<'_, Panel>,
-    repo: String,
-) -> Result<(), String> {
+pub fn set_update_repo(app: AppHandle, panel: State<'_, Panel>, repo: String) -> AppResult<()> {
     let normalized = if repo.trim().is_empty() {
         String::new()
     } else {
-        normalize_repo(&repo).ok_or_else(|| "Use o formato usuario/repositorio.".to_string())?
+        normalize_repo(&repo)
+            .ok_or_else(|| AppError::Config("Use o formato usuario/repositorio.".into()))?
     };
-    let mut config = panel.config.lock().unwrap();
+    let mut config = panel.lock_config();
     config.updates.repo = normalized;
     persist_config(&app, &config);
     Ok(())

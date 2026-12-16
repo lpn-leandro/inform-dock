@@ -11,6 +11,7 @@ use crate::config::{
     save_config,
 };
 use crate::db::{self, StorageSnapshot};
+use crate::error::{AppError, AppResult};
 use crate::panel::{
     MIN_HEIGHT, MIN_THICKNESS, MIN_WIDTH, Panel, PanelState, collapse, emit_state, place, toggle,
 };
@@ -43,7 +44,7 @@ pub fn get_settings(app: AppHandle, panel: State<'_, Panel>) -> Settings {
 #[tauri::command]
 pub fn set_settings(app: AppHandle, panel: State<'_, Panel>, side: Side, monitor: MonitorChoice) {
     {
-        let mut config = panel.config.lock().unwrap();
+        let mut config = panel.lock_config();
         config.side = side;
         config.monitor = monitor;
         persist_config(&app, &config);
@@ -66,7 +67,7 @@ pub fn set_panel_height(
     persist: bool,
 ) {
     {
-        let mut config = panel.config.lock().unwrap();
+        let mut config = panel.lock_config();
         config.height = match height {
             Some(pixels) => PanelHeight::Pixels(pixels.max(MIN_HEIGHT)),
             None => PanelHeight::Named("full".into()),
@@ -96,7 +97,7 @@ pub fn set_panel_thickness(
     persist: bool,
 ) {
     {
-        let mut config = panel.config.lock().unwrap();
+        let mut config = panel.lock_config();
         config.thickness = thickness.map(|pixels| pixels.max(MIN_THICKNESS));
         if persist {
             persist_config(&app, &config);
@@ -121,7 +122,7 @@ pub fn set_panel_span(
     persist: bool,
 ) {
     {
-        let mut config = panel.config.lock().unwrap();
+        let mut config = panel.lock_config();
         config.width = match width {
             Some(pixels) => PanelHeight::Pixels(pixels.max(MIN_WIDTH)),
             None => PanelHeight::Named("full".into()),
@@ -144,7 +145,7 @@ pub fn set_panel_span(
 /// `persist: false` aplica só na hora (durante o arraste do slider) e não grava o arquivo.
 #[tauri::command]
 pub fn set_panel_opacity(app: AppHandle, panel: State<'_, Panel>, opacity: f64, persist: bool) {
-    let mut config = panel.config.lock().unwrap();
+    let mut config = panel.lock_config();
     config.opacity = opacity.clamp(MIN_OPACITY, 1.0);
     if persist {
         persist_config(&app, &config);
@@ -153,7 +154,7 @@ pub fn set_panel_opacity(app: AppHandle, panel: State<'_, Panel>, opacity: f64, 
 
 #[tauri::command]
 pub fn set_theme(app: AppHandle, panel: State<'_, Panel>, theme: Theme) {
-    let mut config = panel.config.lock().unwrap();
+    let mut config = panel.lock_config();
     config.theme = theme;
     persist_config(&app, &config);
 }
@@ -165,7 +166,7 @@ pub fn set_shortcut(
     app: AppHandle,
     panel: State<'_, Panel>,
     shortcut: ShortcutChoice,
-) -> Result<(), String> {
+) -> AppResult<()> {
     let previous = panel.config().shortcut;
     let manager = app.global_shortcut();
 
@@ -178,10 +179,12 @@ pub fn set_shortcut(
         if let Some(old) = previous.to_shortcut() {
             let _ = manager.register(old);
         }
-        return Err(format!("Não foi possível registrar o atalho: {err}"));
+        return Err(AppError::Message(format!(
+            "Não foi possível registrar o atalho: {err}"
+        )));
     }
 
-    let mut config = panel.config.lock().unwrap();
+    let mut config = panel.lock_config();
     config.shortcut = shortcut;
     persist_config(&app, &config);
     Ok(())
@@ -195,25 +198,29 @@ pub fn set_module_enabled(
     panel: State<'_, Panel>,
     module: String,
     enabled: bool,
-) -> Result<(), String> {
-    let mut config = panel.config.lock().unwrap();
+) -> AppResult<()> {
+    let mut config = panel.lock_config();
     match module.as_str() {
         "notes" => config.modules.notes = enabled,
         "giveaways" => config.modules.giveaways = enabled,
         "focus" => config.modules.focus = enabled,
-        other => return Err(format!("módulo desconhecido: {other}")),
+        other => return Err(AppError::Config(format!("módulo desconhecido: {other}"))),
     }
     persist_config(&app, &config);
     Ok(())
 }
 
 #[tauri::command]
-pub fn set_autostart(app: AppHandle, enabled: bool) -> Result<bool, String> {
+pub fn set_autostart(app: AppHandle, enabled: bool) -> AppResult<bool> {
     let manager = app.autolaunch();
     if enabled {
-        manager.enable().map_err(|err| err.to_string())?;
+        manager
+            .enable()
+            .map_err(|err| AppError::Message(err.to_string()))?;
     } else {
-        manager.disable().map_err(|err| err.to_string())?;
+        manager
+            .disable()
+            .map_err(|err| AppError::Message(err.to_string()))?;
     }
     Ok(manager.is_enabled().unwrap_or(enabled))
 }
@@ -224,43 +231,37 @@ pub fn app_quit(app: AppHandle) {
 }
 
 #[tauri::command]
-pub async fn storage_load(app: AppHandle) -> Result<db::LoadedSnapshot, String> {
-    tauri::async_runtime::spawn_blocking(move || db::load(&app).map_err(|err| err.to_string()))
+pub async fn storage_load(app: AppHandle) -> AppResult<db::LoadedSnapshot> {
+    tauri::async_runtime::spawn_blocking(move || db::load(&app))
         .await
-        .map_err(|err| err.to_string())?
+        .map_err(|err| AppError::Storage(err.to_string()))?
 }
 
 #[tauri::command]
-pub async fn storage_save(app: AppHandle, snapshot: StorageSnapshot) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        db::save(&app, &snapshot).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())?
+pub async fn storage_save(app: AppHandle, snapshot: StorageSnapshot) -> AppResult<()> {
+    tauri::async_runtime::spawn_blocking(move || db::save(&app, &snapshot))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))?
 }
 
 #[tauri::command]
-pub async fn giveaways_claimed_load(app: AppHandle) -> Result<Vec<String>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        db::load_claims(&app).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())?
+pub async fn giveaways_claimed_load(app: AppHandle) -> AppResult<Vec<String>> {
+    tauri::async_runtime::spawn_blocking(move || db::load_claims(&app))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))?
 }
 
 #[tauri::command]
-pub async fn giveaways_claimed_save(app: AppHandle, claimed: Vec<String>) -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        db::save_claims(&app, &claimed).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())?
+pub async fn giveaways_claimed_save(app: AppHandle, claimed: Vec<String>) -> AppResult<()> {
+    tauri::async_runtime::spawn_blocking(move || db::save_claims(&app, &claimed))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))?
 }
 
 /// Abre o diálogo de salvar e grava um backup JSON das notas e marcadores.
 /// Retorna `None` quando o usuário cancela.
 #[tauri::command]
-pub async fn storage_export(app: AppHandle) -> Result<Option<String>, String> {
+pub async fn storage_export(app: AppHandle) -> AppResult<Option<String>> {
     let dialog_app = app.clone();
     let selected = tauri::async_runtime::spawn_blocking(move || {
         dialog_app
@@ -271,22 +272,22 @@ pub async fn storage_export(app: AppHandle) -> Result<Option<String>, String> {
             .blocking_save_file()
     })
     .await
-    .map_err(|err| err.to_string())?;
+    .map_err(|err| AppError::Storage(err.to_string()))?;
 
     let Some(path) = selected else {
         return Ok(None);
     };
-    let mut path = path.into_path().map_err(|err| err.to_string())?;
+    let mut path = path
+        .into_path()
+        .map_err(|err| AppError::Storage(err.to_string()))?;
     if path.extension().is_none() {
         path.set_extension("json");
     }
     let display = path.display().to_string();
 
-    tauri::async_runtime::spawn_blocking(move || {
-        db::export_to(&app, &path).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())??;
+    tauri::async_runtime::spawn_blocking(move || db::export_to(&app, &path))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))??;
 
     Ok(Some(display))
 }
@@ -294,7 +295,7 @@ pub async fn storage_export(app: AppHandle) -> Result<Option<String>, String> {
 /// Abre o diálogo de abrir e substitui os dados atuais pelo backup escolhido.
 /// Retorna `None` quando o usuário cancela.
 #[tauri::command]
-pub async fn storage_import(app: AppHandle) -> Result<Option<db::ImportOutcome>, String> {
+pub async fn storage_import(app: AppHandle) -> AppResult<Option<db::ImportOutcome>> {
     let dialog_app = app.clone();
     let selected = tauri::async_runtime::spawn_blocking(move || {
         dialog_app
@@ -304,52 +305,44 @@ pub async fn storage_import(app: AppHandle) -> Result<Option<db::ImportOutcome>,
             .blocking_pick_file()
     })
     .await
-    .map_err(|err| err.to_string())?;
+    .map_err(|err| AppError::Storage(err.to_string()))?;
 
     let Some(path) = selected else {
         return Ok(None);
     };
-    let path = path.into_path().map_err(|err| err.to_string())?;
+    let path = path
+        .into_path()
+        .map_err(|err| AppError::Storage(err.to_string()))?;
 
-    tauri::async_runtime::spawn_blocking(move || {
-        db::import_from(&app, &path).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())?
-    .map(Some)
+    tauri::async_runtime::spawn_blocking(move || db::import_from(&app, &path))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))?
+        .map(Some)
 }
 
 #[tauri::command]
-pub async fn storage_diagnostics(app: AppHandle) -> Result<db::StorageDiagnostics, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        db::diagnostics(&app).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())?
+pub async fn storage_diagnostics(app: AppHandle) -> AppResult<db::StorageDiagnostics> {
+    tauri::async_runtime::spawn_blocking(move || db::diagnostics(&app))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))?
 }
 
 #[tauri::command]
-pub async fn storage_restore_latest(app: AppHandle) -> Result<Option<db::RestoreOutcome>, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        db::restore_latest(&app).map_err(|err| err.to_string())
-    })
-    .await
-    .map_err(|err| err.to_string())?
+pub async fn storage_restore_latest(app: AppHandle) -> AppResult<Option<db::RestoreOutcome>> {
+    tauri::async_runtime::spawn_blocking(move || db::restore_latest(&app))
+        .await
+        .map_err(|err| AppError::Storage(err.to_string()))?
 }
 
 #[tauri::command]
-pub fn storage_open_folder(app: AppHandle) -> Result<String, String> {
-    let dir = db::data_dir(&app).map_err(|err| err.to_string())?;
-    open_in_file_manager(&dir).map_err(|err| err.to_string())?;
+pub fn storage_open_folder(app: AppHandle) -> AppResult<String> {
+    let dir = db::data_dir(&app)?;
+    open_in_file_manager(&dir)?;
     Ok(dir.display().to_string())
 }
 
 #[tauri::command]
-pub async fn confirm_action(
-    app: AppHandle,
-    title: String,
-    message: String,
-) -> Result<bool, String> {
+pub async fn confirm_action(app: AppHandle, title: String, message: String) -> AppResult<bool> {
     tauri::async_runtime::spawn_blocking(move || {
         app.dialog()
             .message(message)
@@ -358,17 +351,20 @@ pub async fn confirm_action(
             .blocking_show()
     })
     .await
-    .map_err(|err| err.to_string())
+    .map_err(|err| AppError::Message(err.to_string()))
 }
 
 /// Abre um link http(s) no navegador padrão, sem passar por um shell.
 #[tauri::command]
-pub fn open_external(url: String) -> Result<(), String> {
-    let parsed = url::Url::parse(&url).map_err(|_| "link inválido".to_string())?;
+pub fn open_external(url: String) -> AppResult<()> {
+    let parsed = url::Url::parse(&url).map_err(|_| AppError::Message("link inválido".into()))?;
     if !matches!(parsed.scheme(), "http" | "https") || parsed.host().is_none() {
-        return Err("apenas links http(s) são permitidos".to_string());
+        return Err(AppError::Message(
+            "apenas links http(s) são permitidos".into(),
+        ));
     }
-    open_url(parsed.as_str()).map_err(|err| err.to_string())
+    open_url(parsed.as_str())?;
+    Ok(())
 }
 
 fn open_url(url: &str) -> std::io::Result<()> {

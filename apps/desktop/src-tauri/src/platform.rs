@@ -1,8 +1,11 @@
 use tauri::{AppHandle, PhysicalPosition, PhysicalSize, Position, Size, WebviewWindow};
+#[cfg(target_os = "windows")]
 use windows_sys::Win32::Foundation::{HWND, POINT};
+#[cfg(target_os = "windows")]
 use windows_sys::Win32::Graphics::Gdi::{
     GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
 };
+#[cfg(target_os = "windows")]
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, GetForegroundWindow, SetForegroundWindow,
 };
@@ -26,6 +29,7 @@ pub struct Screen {
     pub scale: f64,
 }
 
+#[cfg(target_os = "windows")]
 pub fn cursor_position() -> Option<(i32, i32)> {
     let mut point = POINT { x: 0, y: 0 };
     let ok = unsafe { GetCursorPos(&mut point) };
@@ -36,10 +40,22 @@ pub fn cursor_position() -> Option<(i32, i32)> {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
+pub fn cursor_position() -> Option<(i32, i32)> {
+    None
+}
+
+#[cfg(target_os = "windows")]
 pub fn foreground_window() -> isize {
     unsafe { GetForegroundWindow() as isize }
 }
 
+#[cfg(not(target_os = "windows"))]
+pub fn foreground_window() -> isize {
+    0
+}
+
+#[cfg(target_os = "windows")]
 pub fn restore_foreground(raw: isize) {
     if raw != 0 {
         unsafe {
@@ -48,7 +64,11 @@ pub fn restore_foreground(raw: isize) {
     }
 }
 
+#[cfg(not(target_os = "windows"))]
+pub fn restore_foreground(_raw: isize) {}
+
 /// Área útil (desconta a barra de tarefas) do monitor que contém o ponto.
+#[cfg(target_os = "windows")]
 fn work_area_at(x: i32, y: i32) -> Option<WorkArea> {
     unsafe {
         let monitor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONEAREST);
@@ -64,6 +84,11 @@ fn work_area_at(x: i32, y: i32) -> Option<WorkArea> {
             bottom: info.rcWork.bottom,
         })
     }
+}
+
+#[cfg(not(target_os = "windows"))]
+fn work_area_at(_x: i32, _y: i32) -> Option<WorkArea> {
+    None
 }
 
 pub fn screens(app: &AppHandle) -> Vec<Screen> {

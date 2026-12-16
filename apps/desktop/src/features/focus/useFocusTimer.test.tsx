@@ -52,4 +52,16 @@ describe("useFocusTimer", () => {
     expect(result.current.phase).toBe("break");
     expect(result.current.remaining).toBe(BREAK_SECONDS);
   });
+
+  it("recupera o tempo real quando o relógio avança mais rápido que os ticks", () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() => useFocusTimer());
+
+    act(() => result.current.start());
+    const now = Date.now();
+    vi.setSystemTime(now + 10_000);
+    act(() => vi.advanceTimersByTime(1000));
+
+    expect(result.current.remaining).toBe(FOCUS_SECONDS - 11);
+  });
 });

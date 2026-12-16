@@ -41,14 +41,19 @@ export default function App() {
   }, [modules, view, fallbackModule]);
 
   const { close, quit } = panel;
+  const { flush } = notes;
 
   const handleClose = useCallback(() => {
     close().catch((error: unknown) => logger.warn("Falha ao recolher o painel.", error));
   }, [close]);
 
   const handleQuit = useCallback(() => {
-    quit().catch((error: unknown) => logger.error("Falha ao encerrar o app.", error));
-  }, [quit]);
+    flush()
+      .catch((error: unknown) => logger.warn("Falha ao salvar antes de sair.", error))
+      .finally(() => {
+        quit().catch((error: unknown) => logger.error("Falha ao encerrar o app.", error));
+      });
+  }, [flush, quit]);
 
   const openSettings = useCallback((tab: SettingsTab = "general") => {
     setSettingsTab(tab);

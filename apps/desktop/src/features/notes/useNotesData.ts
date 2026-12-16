@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { logger } from "../../shared/lib/logger";
 import type { StorageDiagnostics } from "../../shared/storage/snapshot.repository";
 import {
@@ -33,6 +33,37 @@ export function useNotesData() {
   const [hydrated, setHydrated] = useState(false);
   const [storageError, setStorageError] = useState<string | null>(null);
   const [storageDegraded, setStorageDegraded] = useState(false);
+
+  const storageDegradedRef = useRef(storageDegraded);
+  storageDegradedRef.current = storageDegraded;
+
+  const latestRef = useRef({ tasks, markers });
+  latestRef.current = { tasks, markers };
+
+  const pendingSaveRef = useRef(false);
+  const saveTimerRef = useRef<number | null>(null);
+
+  const persistSnapshot = useCallback(async (nextTasks: Task[], nextMarkers: Marker[]) => {
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+    }
+    if (!pendingSaveRef.current) return;
+    pendingSaveRef.current = false;
+    try {
+      await saveSnapshot(nextTasks, nextMarkers);
+      setStorageError((current) => (storageDegradedRef.current ? current : null));
+    } catch (error: unknown) {
+      pendingSaveRef.current = true;
+      logger.error("Falha ao salvar notas.", error);
+      setStorageError("Não foi possível salvar as notas. Verifique o armazenamento.");
+    }
+  }, []);
+
+  const persistNow = useCallback(() => {
+    const { tasks: currentTasks, markers: currentMarkers } = latestRef.current;
+    return persistSnapshot(currentTasks, currentMarkers);
+  }, [persistSnapshot]);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,17 +104,29 @@ export function useNotesData() {
 
   useEffect(() => {
     if (!hydrated) return;
-    const timer = window.setTimeout(() => {
-      saveSnapshot(tasks, markers)
-        .then(() => setStorageError((current) => (storageDegraded ? current : null)))
-        .catch((error: unknown) => {
-          logger.error("Falha ao salvar notas.", error);
-          setStorageError("Não foi possível salvar as notas. Verifique o armazenamento.");
-        });
+    pendingSaveRef.current = true;
+    saveTimerRef.current = window.setTimeout(() => {
+      saveTimerRef.current = null;
+      void persistSnapshot(tasks, markers);
     }, SAVE_DEBOUNCE_MS);
 
-    return () => window.clearTimeout(timer);
-  }, [tasks, markers, hydrated, storageDegraded]);
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+    };
+  }, [tasks, markers, hydrated, persistSnapshot]);
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (pendingSaveRef.current) {
+        void persistNow();
+      }
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => window.removeEventListener("beforeunload", handleBeforeUnload);
+  }, [persistNow]);
 
   const addNote = useCallback((title: string) => {
     const trimmed = title.trim();
@@ -241,5 +284,6 @@ export function useNotesData() {
     getDiagnostics,
     revealDataFolder,
     confirm,
+    flush: persistNow,
   };
 }

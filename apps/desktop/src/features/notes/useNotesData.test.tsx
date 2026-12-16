@@ -208,4 +208,20 @@ describe("useNotesData", () => {
     await expect(result.current.revealDataFolder()).resolves.toBe("C:\\dados");
     await expect(result.current.confirm("Título", "Mensagem")).resolves.toBe(true);
   });
+
+  it("salva imediatamente quando flush é chamado antes do debounce", async () => {
+    const { result } = renderHook(() => useNotesData());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    saveMock.mockClear();
+    act(() => result.current.addNote("Nota urgente"));
+    expect(saveMock).not.toHaveBeenCalled();
+
+    await act(async () => {
+      await result.current.flush();
+    });
+
+    expect(saveMock).toHaveBeenCalledTimes(1);
+    expect(saveMock.mock.calls[0][0][0].title).toBe("Nota urgente");
+  });
 });

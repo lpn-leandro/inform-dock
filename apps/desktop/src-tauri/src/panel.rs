@@ -1,5 +1,5 @@
 use std::sync::{
-    Arc, Mutex,
+    Arc, Mutex, MutexGuard,
     atomic::{AtomicBool, Ordering},
 };
 use std::time::{Duration, Instant};
@@ -56,16 +56,28 @@ impl Panel {
         self.pinned.load(Ordering::Relaxed)
     }
 
+    pub fn lock_config(&self) -> MutexGuard<'_, Config> {
+        self.config
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
+    fn lock_previous(&self) -> MutexGuard<'_, isize> {
+        self.previous
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+
     pub fn side(&self) -> Side {
-        self.config.lock().unwrap().side
+        self.lock_config().side
     }
 
     pub fn monitor(&self) -> MonitorChoice {
-        self.config.lock().unwrap().monitor.clone()
+        self.lock_config().monitor.clone()
     }
 
     pub fn config(&self) -> Config {
-        self.config.lock().unwrap().clone()
+        self.lock_config().clone()
     }
 }
 
@@ -170,7 +182,7 @@ fn expand(
 
     if focus {
         let previous = foreground_window();
-        *panel.previous.lock().unwrap() = previous;
+        *panel.lock_previous() = previous;
         let _ = window.set_focus();
     }
 }
@@ -183,7 +195,7 @@ pub fn collapse(app: &AppHandle, panel: &Panel) {
     emit_state(app, panel, false);
 
     // Devolve o foco para a janela que estava ativa antes de abrirmos.
-    let previous = std::mem::replace(&mut *panel.previous.lock().unwrap(), 0);
+    let previous = std::mem::replace(&mut *panel.lock_previous(), 0);
     if previous != 0 {
         restore_foreground(previous);
     }
@@ -217,6 +229,8 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
     std::thread::spawn(move || {
         let mut left_at: Option<Instant> = None;
         let mut last_sync = Instant::now() - RESYNC_INTERVAL;
+        let mut cached_layout: Option<(WorkArea, f64)> = None;
+        let mut last_monitor: Option<MonitorChoice> = None;
 
         loop {
             std::thread::sleep(POLL_INTERVAL);
@@ -225,14 +239,28 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
                 continue;
             };
             let config = panel.config();
-            let (area, scale) = layout(&app, &config.monitor);
-            let (px, py, pw, ph, hot) = geometry(area, scale, &config);
-            let pw = pw as i32;
-            let ph = ph as i32;
-            let side = config.side;
 
             if !panel.is_open() {
-                if last_sync.elapsed() >= RESYNC_INTERVAL {
+                let is_cursor =
+                    matches!(&config.monitor, MonitorChoice::Named(name) if name == "cursor");
+                let needs_resync = last_sync.elapsed() >= RESYNC_INTERVAL;
+                let monitor_changed = last_monitor.as_ref() != Some(&config.monitor);
+
+                let (area, scale) = match cached_layout {
+                    Some(cached) if !is_cursor && !needs_resync && !monitor_changed => cached,
+                    _ => {
+                        let next = layout(&app, &config.monitor);
+                        cached_layout = Some(next);
+                        last_monitor = Some(config.monitor.clone());
+                        next
+                    }
+                };
+
+                let (px, py, pw, ph, hot) = geometry(area, scale, &config);
+                let pw = pw as i32;
+                let ph = ph as i32;
+
+                if needs_resync {
                     place(&window, area, scale, &config);
                     last_sync = Instant::now();
                 }
@@ -240,7 +268,7 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
                 let Some((cx, cy)) = cursor_position() else {
                     continue;
                 };
-                let on_strip = match side {
+                let on_strip = match config.side {
                     Side::Right => {
                         cy >= py && cy <= py + ph && cx >= px + pw - hot && cx <= px + pw + 1
                     }
@@ -251,6 +279,8 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
                     }
                 };
                 if on_strip {
+                    let (area, scale) = layout(&app, &config.monitor);
+                    cached_layout = Some((area, scale));
                     last_sync = Instant::now() - RESYNC_INTERVAL;
                     expand(&app, &window, area, scale, false, false, &panel);
                 }

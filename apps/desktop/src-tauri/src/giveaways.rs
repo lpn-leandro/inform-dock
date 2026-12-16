@@ -8,10 +8,13 @@
 
 use std::cmp::Ordering;
 use std::collections::HashSet;
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use crate::error::{AppError, AppResult};
 
 const EPIC_ENDPOINT: &str = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR";
 const GAMERPOWER_ENDPOINT: &str = "https://www.gamerpower.com/api/giveaways?status=active";
@@ -406,22 +409,45 @@ async fn fetch_json(client: &reqwest::Client, url: &str) -> Result<Value, String
         .map_err(|err| format!("JSON inválido: {err}"))
 }
 
-#[tauri::command]
-pub async fn giveaways_fetch() -> Result<GiveawaysPayload, String> {
-    fetch_payload().await
+static HTTP_CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();
+
+fn http_client() -> Result<&'static reqwest::Client, String> {
+    HTTP_CLIENT
+        .get_or_init(|| {
+            reqwest::Client::builder()
+                .user_agent(USER_AGENT)
+                .timeout(Duration::from_secs(20))
+                .build()
+                .map_err(|err| err.to_string())
+        })
+        .as_ref()
+        .map_err(Clone::clone)
 }
 
-/// Consulta as duas fontes e mescla o resultado. Uma fonte fora do ar não
+#[tauri::command]
+pub async fn giveaways_fetch() -> AppResult<GiveawaysPayload> {
+    fetch_payload().await.map_err(AppError::Message)
+}
+
+/// Consulta as duas fontes em paralelo e mescla o resultado. Uma fonte fora do ar não
 /// derruba a lista: a outra continua e o aviso vai em `warnings`.
 pub async fn fetch_payload() -> Result<GiveawaysPayload, String> {
-    let client = reqwest::Client::builder()
-        .user_agent(USER_AGENT)
-        .timeout(Duration::from_secs(20))
-        .build()
-        .map_err(|err| err.to_string())?;
+    let client = http_client()?.clone();
+    let epic_client = client.clone();
+    let gamerpower_client = client;
 
-    let epic_result = fetch_json(&client, EPIC_ENDPOINT).await;
-    let gamerpower_result = fetch_json(&client, GAMERPOWER_ENDPOINT).await;
+    let epic_task =
+        tauri::async_runtime::spawn(async move { fetch_json(&epic_client, EPIC_ENDPOINT).await });
+    let gamerpower_task = tauri::async_runtime::spawn(async move {
+        fetch_json(&gamerpower_client, GAMERPOWER_ENDPOINT).await
+    });
+
+    let epic_result = epic_task
+        .await
+        .map_err(|err| format!("falha interna ao consultar a Epic: {err}"))?;
+    let gamerpower_result = gamerpower_task
+        .await
+        .map_err(|err| format!("falha interna ao consultar a GamerPower: {err}"))?;
 
     let mut warnings = Vec::new();
     let epic_items = match epic_result {

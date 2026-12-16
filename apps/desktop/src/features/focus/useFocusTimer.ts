@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BREAK_SECONDS,
   durationFor,
@@ -26,18 +26,44 @@ export function useFocusTimer(): FocusController {
   const [running, setRunning] = useState(false);
   const [completed, setCompleted] = useState(0);
 
+  const phaseRef = useRef(phase);
+  phaseRef.current = phase;
+
+  const remainingRef = useRef(remaining);
+  remainingRef.current = remaining;
+
+  const targetEndRef = useRef<number | null>(null);
+
   useEffect(() => {
-    if (!running) return;
+    if (!running) {
+      targetEndRef.current = null;
+      return;
+    }
+
+    targetEndRef.current = Date.now() + remainingRef.current * 1000;
+
     const timer = window.setInterval(() => {
-      setRemaining((current) => {
-        const next = tick(phase, current);
-        if (next.phase !== phase) setPhase(next.phase);
-        if (next.completed) setCompleted((value) => value + 1);
-        return next.remaining;
-      });
+      const targetEnd = targetEndRef.current;
+      if (targetEnd === null) return;
+
+      const secondsLeft = Math.max(0, Math.round((targetEnd - Date.now()) / 1000));
+      if (secondsLeft > 0) {
+        remainingRef.current = secondsLeft;
+        setRemaining(secondsLeft);
+        return;
+      }
+
+      const next = tick(phaseRef.current, 1);
+      phaseRef.current = next.phase;
+      remainingRef.current = next.remaining;
+      targetEndRef.current = Date.now() + next.remaining * 1000;
+      setPhase(next.phase);
+      setRemaining(next.remaining);
+      if (next.completed) setCompleted((value) => value + 1);
     }, 1000);
+
     return () => window.clearInterval(timer);
-  }, [running, phase]);
+  }, [running]);
 
   const start = useCallback(() => setRunning(true), []);
   const pause = useCallback(() => setRunning(false), []);
@@ -45,14 +71,19 @@ export function useFocusTimer(): FocusController {
 
   const reset = useCallback(() => {
     setRunning(false);
-    setRemaining(durationFor(phase));
+    const fresh = durationFor(phase);
+    remainingRef.current = fresh;
+    setRemaining(fresh);
   }, [phase]);
 
   const skip = useCallback(() => {
     setRunning(false);
     const next = nextPhase(phase);
+    const fresh = next === "break" ? BREAK_SECONDS : FOCUS_SECONDS;
+    phaseRef.current = next;
+    remainingRef.current = fresh;
     setPhase(next);
-    setRemaining(next === "break" ? BREAK_SECONDS : FOCUS_SECONDS);
+    setRemaining(fresh);
   }, [phase]);
 
   return { phase, remaining, running, completed, start, pause, toggle, reset, skip };

@@ -30,7 +30,7 @@ impl Side {
 }
 
 /// "primary" | "rightmost" | "leftmost" | "cursor" | índice do monitor (0, 1, 2…)
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(untagged)]
 pub enum MonitorChoice {
     Named(String),
