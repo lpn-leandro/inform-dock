@@ -193,6 +193,20 @@
   opacity: 0.3;
 }
 
+.shell[data-theme="glass"] .tab-add {
+  width: 28px;
+  height: 28px;
+  margin-left: 0;
+  border: 0;
+  border-radius: 9px;
+  color: var(--muted);
+}
+
+.shell[data-theme="glass"] .tab-add:hover {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.1);
+}
+
 .shell[data-theme="glass"][data-side="top"] .tabs,
 .shell[data-theme="glass"][data-side="bottom"] .tabs {
   width: min(1080px, calc(100% - 32px));
@@ -303,6 +317,12 @@
   width: min(1080px, calc(100% - 32px));
   margin: 0 auto;
   padding: 0 0 10px;
+}
+
+.shell[data-theme="glass"] .giveaway-filters,
+.shell[data-theme="glass"][data-side="top"] .giveaway-filters,
+.shell[data-theme="glass"][data-side="bottom"] .giveaway-filters {
+  padding-top: 12px;
 }
 
 /* lista */

@@ -1,7 +1,7 @@
 @font-face {
-  font-family: "ABC Diatype Plus";
-  src: url("../assets/fonts/ABCDiatypePlusVariable.woff2") format("woff2");
-  font-weight: 100 700;
+  font-family: "Inter";
+  src: url("../assets/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }

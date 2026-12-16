@@ -222,6 +222,11 @@ button {
   padding: 0 0 10px;
 }
 
+.shell[data-side="top"] .giveaway-filters,
+.shell[data-side="bottom"] .giveaway-filters {
+  padding-top: 12px;
+}
+
 .shell[data-side="top"] .filter-bar,
 .shell[data-side="bottom"] .filter-bar {
   width: min(1080px, calc(100% - 32px));
@@ -559,6 +564,7 @@ button {
 .giveaway-filters {
   gap: 8px;
   flex-wrap: wrap;
+  padding-top: 12px;
 }
 
 .giveaway-store-filter {
