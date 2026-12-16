@@ -19,7 +19,7 @@ use crate::error::{AppError, AppResult};
 const EPIC_ENDPOINT: &str = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR";
 const GAMERPOWER_ENDPOINT: &str = "https://www.gamerpower.com/api/giveaways?status=active";
 const EPIC_STORE_PREFIX: &str = "https://store.epicgames.com/pt-BR/p/";
-const USER_AGENT: &str = "InfoDesk/0.1";
+const USER_AGENT: &str = "InformDock/0.1";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Giveaway {

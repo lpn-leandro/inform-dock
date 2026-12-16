@@ -74,9 +74,9 @@ describe("useGiveaways", () => {
 
     expect(result.current.claimed.has("epic:zi")).toBe(true);
     expect(result.current.claimedCount).toBe(1);
-    expect(JSON.parse(window.localStorage.getItem("info-desk.giveaways.claimed") ?? "[]")).toEqual([
-      "epic:zi",
-    ]);
+    expect(JSON.parse(window.localStorage.getItem("informdock.giveaways.claimed") ?? "[]")).toEqual(
+      ["epic:zi"],
+    );
 
     act(() => result.current.toggleClaimed("epic:zi"));
     expect(result.current.claimed.has("epic:zi")).toBe(false);
@@ -91,7 +91,7 @@ describe("useGiveaways", () => {
 
     act(() => result.current.markSeen());
     expect(result.current.newCount).toBe(0);
-    expect(JSON.parse(window.localStorage.getItem("info-desk.giveaways.seen") ?? "[]")).toEqual([
+    expect(JSON.parse(window.localStorage.getItem("informdock.giveaways.seen") ?? "[]")).toEqual([
       "outra:oferta",
       "epic:zi",
     ]);

@@ -2,7 +2,7 @@
 
 ## Modelo
 
-O Info Desk é um app local-first: não faz requisições de rede, não coleta telemetria e
+O InformDock é um app local-first: não faz requisições de rede, não coleta telemetria e
 não envia dados para servidores. Notas e configurações ficam na máquina do usuário.
 
 ## Superfície
@@ -16,9 +16,9 @@ não envia dados para servidores. Notas e configurações ficam na máquina do u
 
 ## Dados
 
-- `%APPDATA%\com.panic.infodesk\config.json`
-- `%APPDATA%\com.panic.infodesk\info-desk.sqlite`
-- `%LOCALAPPDATA%\com.panic.infodesk\logs` (logs rotativos)
+- `%APPDATA%\com.panic.informdock\config.json`
+- `%APPDATA%\com.panic.informdock\informdock.sqlite`
+- `%LOCALAPPDATA%\com.panic.informdock\logs` (logs rotativos)
 
 Recomenda-se backup desses arquivos antes de reinstalar ou limpar o perfil do Windows.
 

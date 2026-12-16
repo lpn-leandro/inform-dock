@@ -1,5 +1,5 @@
-param(
-  [string]$Key = (Join-Path $env:USERPROFILE ".tauri\info-desk.key")
+﻿param(
+  [string]$Key = (Join-Path $env:USERPROFILE ".tauri\informdock.key")
 )
 
 $ErrorActionPreference = "Stop"

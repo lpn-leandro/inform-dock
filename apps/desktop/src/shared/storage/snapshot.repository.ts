@@ -10,9 +10,9 @@ import type { Task } from "../../features/notes/notes.types";
 import { logger } from "../lib/logger";
 import { readLocalStorage, writeLocalStorage } from "./safe-storage";
 
-export const NOTES_STORAGE_KEY = "infodesk.tasks.v1";
-export const MARKERS_STORAGE_KEY = "infodesk.markers.v1";
-export const INITIALIZED_STORAGE_KEY = "infodesk.storage.initialized.v1";
+export const NOTES_STORAGE_KEY = "informdock.tasks.v1";
+export const MARKERS_STORAGE_KEY = "informdock.markers.v1";
+export const INITIALIZED_STORAGE_KEY = "informdock.storage.initialized.v1";
 
 export type StorageSnapshot = {
   notes: Task[];

@@ -240,7 +240,7 @@ export function NotesScreen({
           <span className="brand-dot" />
           <div>
             <h1>
-              Info Desk<span className="tm">™</span>
+              InformDock<span className="tm">™</span>
             </h1>
             <p>{formatToday()}</p>
           </div>

@@ -211,7 +211,7 @@ pub fn dev_rebuild(app: AppHandle) -> AppResult<()> {
         .join("src-tauri")
         .join("target")
         .join("release")
-        .join("info-desk.exe");
+        .join("informdock.exe");
 
     let mut command = Command::new("powershell");
     command

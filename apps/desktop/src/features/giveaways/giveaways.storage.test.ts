@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { loadClaimed, loadSeen, saveClaimed, saveSeen } from "./giveaways.storage";
 
-const CLAIMED_KEY = "info-desk.giveaways.claimed";
-const SEEN_KEY = "info-desk.giveaways.seen";
+const CLAIMED_KEY = "informdock.giveaways.claimed";
+const SEEN_KEY = "informdock.giveaways.seen";
 
 beforeEach(() => {
   window.localStorage.clear();

@@ -75,10 +75,10 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
     };
 
     reload();
-    window.addEventListener("info-desk:claims-changed", reload);
+    window.addEventListener("informdock:claims-changed", reload);
     return () => {
       cancelled = true;
-      window.removeEventListener("info-desk:claims-changed", reload);
+      window.removeEventListener("informdock:claims-changed", reload);
     };
   }, []);
 

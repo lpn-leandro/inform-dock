@@ -24,7 +24,7 @@ Para gerar também os artefatos de atualização assinados (`.sig` + pacotes do 
 npm run release
 ```
 
-O script usa a chave privada em `%USERPROFILE%\.tauri\info-desk.key` e ativa
+O script usa a chave privada em `%USERPROFILE%\.tauri\informdock.key` e ativa
 `bundle.createUpdaterArtifacts` via `tauri.updater.conf.json`. Sem a chave, use apenas
 `npm run tauri build` (instaladores normais, sem atualização automática).
 
@@ -52,9 +52,9 @@ O script usa a chave privada em `%USERPROFILE%\.tauri\info-desk.key` e ativa
 - [ ] Criar/editar/excluir marcador e nota
 - [ ] Arquivar/desarquivar individual e em massa
 - [ ] Exportar um backup JSON, limpar os dados e importar de volta
-- [ ] Confirmar que a importação gerou `info-desk.pre-import-*.sqlite`
+- [ ] Confirmar que a importação gerou `informdock.pre-import-*.sqlite`
 - [ ] Testar **Diagnosticar dados**, **Abrir pasta de dados** e **Restaurar backup anterior**
-- [ ] Confirmar que `info-desk.backup-*` e logs antigos são removidos além da retenção
+- [ ] Confirmar que `informdock.backup-*` e logs antigos são removidos além da retenção
 - [ ] Navegar por teclado com painel fechado e confirmar que o foco não entra no conteúdo
 - [ ] Testar o seletor de marcadores com Tab/Shift+Tab e verificar o retorno do foco
 - [ ] Testar com `prefers-reduced-motion` ativo e em janela estreita/baixa
@@ -72,7 +72,7 @@ assinatura do Tauri. Sem isso, o Windows SmartScreen exibirá aviso na primeira 
 
 Configurado para releases do GitHub. A chave pública fica em
 `apps/desktop/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`); a privada fica em
-`%USERPROFILE%\.tauri\info-desk.key`, fora do repositório. **Faça backup da chave privada**:
+`%USERPROFILE%\.tauri\informdock.key`, fora do repositório. **Faça backup da chave privada**:
 sem ela não é possível assinar versões futuras.
 
 Fluxo de publicação:

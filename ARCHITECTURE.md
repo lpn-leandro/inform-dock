@@ -1,6 +1,6 @@
 # Arquitetura
 
-O Info Desk é um app Tauri v2 com frontend React/TypeScript e backend Rust. O objetivo é
+O InformDock é um app Tauri v2 com frontend React/TypeScript e backend Rust. O objetivo é
 manter um painel de notas rápido, local-first e sem dependência de rede.
 
 ## Monorepo
@@ -19,7 +19,7 @@ O repositório usa npm workspaces:
 ```
 
 Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) delegam para
-`@info-desk/desktop`, então o fluxo de desenvolvimento continua igual.
+`@informdock/desktop`, então o fluxo de desenvolvimento continua igual.
 
 ## Visão geral
 
@@ -123,25 +123,25 @@ Os artefatos assinados são gerados por `npm run release`, que ativa
 4. Registros inválidos são descartados por schema (zod) sem derrubar a lista inteira.
 5. **Ajustes → Geral → Dados** exporta/importa um backup JSON pelo diálogo nativo. A
    importação valida tamanho, contagem e registros, cria um backup SQLite
-   `info-desk.pre-import-<timestamp>.sqlite` e substitui o snapshot em uma transação.
+   `informdock.pre-import-<timestamp>.sqlite` e substitui o snapshot em uma transação.
 6. Se o carregamento do SQLite falhar, o repositório devolve `degraded: true` com o erro;
    a UI mostra **Recuperar dados** e mantém o fallback `localStorage` ativo.
 
 ### Persistência
 
-- Desktop: `%APPDATA%\com.panic.infodesk\info-desk.sqlite`.
+- Desktop: `%APPDATA%\com.panic.informdock\informdock.sqlite`.
 - Schema versionado com `PRAGMA user_version`; migrações rodam em ordem e copiam o banco
-  para `info-desk.backup-v<versão>-<timestamp>.sqlite` antes de evoluir.
+  para `informdock.backup-v<versão>-<timestamp>.sqlite` antes de evoluir.
 - Leitura e gravação usam `spawn_blocking` e `busy_timeout` para não travar a interface.
 - Exportação JSON atômica (temporário + rename) e importação limitada a 16 MiB,
   10.000 notas e 1.000 marcadores.
-- Retenção: 10 backups SQLite (`info-desk.backup-*`, `pre-import-*`, `before-restore-*`)
+- Retenção: 10 backups SQLite (`informdock.backup-*`, `pre-import-*`, `before-restore-*`)
   e 14 arquivos de log diários.
 - Recuperação: diagnóstico de integridade, restauração do backup SQLite válido mais
-  recente (com `info-desk.before-restore-<timestamp>.sqlite`) e abertura da pasta de dados.
-- Desenvolvimento web/navegador: `localStorage` (`infodesk.tasks.v1`,
-  `infodesk.markers.v1`, `infodesk.storage.initialized.v1`).
-- Configurações da janela: `%APPDATA%\com.panic.infodesk\config.json`, com escrita
+  recente (com `informdock.before-restore-<timestamp>.sqlite`) e abertura da pasta de dados.
+- Desenvolvimento web/navegador: `localStorage` (`informdock.tasks.v1`,
+  `informdock.markers.v1`, `informdock.storage.initialized.v1`).
+- Configurações da janela: `%APPDATA%\com.panic.informdock\config.json`, com escrita
   atômica (arquivo temporário + rename).
 
 ## Backend Rust

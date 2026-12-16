@@ -123,7 +123,7 @@ test.beforeEach(async ({ page }) => {
 test("abre o painel e percorre notas, ofertas e foco", async ({ page }) => {
   await page.goto("/");
 
-  await expect(page.getByRole("heading", { name: /Info Desk/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: /InformDock/ })).toBeVisible();
   await expect(page.getByText("Revisar o pull request")).toBeVisible();
 
   await page.getByRole("button", { name: /Grátis/ }).click();

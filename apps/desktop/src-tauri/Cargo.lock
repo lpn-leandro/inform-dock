@@ -1863,7 +1863,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "info-desk"
+name = "informdock"
 version = "0.1.0"
 dependencies = [
  "reqwest",

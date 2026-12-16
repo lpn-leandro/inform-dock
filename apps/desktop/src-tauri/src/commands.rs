@@ -273,8 +273,8 @@ pub async fn storage_export(app: AppHandle) -> AppResult<Option<String>> {
         dialog_app
             .dialog()
             .file()
-            .add_filter("Backup do Info Desk", &["json"])
-            .set_file_name("info-desk-backup.json")
+            .add_filter("Backup do InformDock", &["json"])
+            .set_file_name("informdock-backup.json")
             .blocking_save_file()
     })
     .await
@@ -307,7 +307,7 @@ pub async fn storage_import(app: AppHandle) -> AppResult<Option<db::ImportOutcom
         dialog_app
             .dialog()
             .file()
-            .add_filter("Backup do Info Desk", &["json"])
+            .add_filter("Backup do InformDock", &["json"])
             .blocking_pick_file()
     })
     .await

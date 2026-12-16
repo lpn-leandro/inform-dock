@@ -1,5 +1,5 @@
 {
-  "name": "info-desk",
+  "name": "informdock",
   "private": true,
   "version": "0.1.0",
   "workspaces": [
@@ -7,20 +7,20 @@
     "packages/*"
   ],
   "scripts": {
-    "dev": "npm run dev --workspace @info-desk/desktop",
-    "build": "npm run build --workspace @info-desk/desktop",
-    "typecheck": "npm run typecheck --workspace @info-desk/desktop",
-    "preview": "npm run preview --workspace @info-desk/desktop",
+    "dev": "npm run dev --workspace @informdock/desktop",
+    "build": "npm run build --workspace @informdock/desktop",
+    "typecheck": "npm run typecheck --workspace @informdock/desktop",
+    "preview": "npm run preview --workspace @informdock/desktop",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "format": "biome format --write .",
-    "test": "npm run test --workspace @info-desk/desktop",
-    "test:watch": "npm run test:watch --workspace @info-desk/desktop",
-    "test:e2e": "npm run test:e2e --workspace @info-desk/desktop",
-    "test:coverage": "npm run test:coverage --workspace @info-desk/desktop",
+    "test": "npm run test --workspace @informdock/desktop",
+    "test:watch": "npm run test:watch --workspace @informdock/desktop",
+    "test:e2e": "npm run test:e2e --workspace @informdock/desktop",
+    "test:coverage": "npm run test:coverage --workspace @informdock/desktop",
     "check": "npm run typecheck && npm run lint && npm run test",
     "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
-    "tauri": "npm run tauri --workspace @info-desk/desktop --"
+    "tauri": "npm run tauri --workspace @informdock/desktop --"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.10"

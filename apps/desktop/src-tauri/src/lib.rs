@@ -34,7 +34,7 @@ fn prune_logs(dir: &std::path::Path) {
             entry
                 .file_name()
                 .to_string_lossy()
-                .starts_with("info-desk.log.")
+                .starts_with("informdock.log.")
         })
         .filter_map(|entry| {
             let modified = entry.metadata().ok()?.modified().ok()?;
@@ -50,7 +50,7 @@ fn prune_logs(dir: &std::path::Path) {
 
 fn init_logging() {
     let filter = EnvFilter::try_from_default_env()
-        .unwrap_or_else(|_| EnvFilter::new("info_desk_lib=info,warn"));
+        .unwrap_or_else(|_| EnvFilter::new("informdock_lib=info,warn"));
 
     let builder = tracing_subscriber::fmt()
         .with_env_filter(filter)
@@ -59,14 +59,14 @@ fn init_logging() {
 
     let log_dir = std::env::var_os("LOCALAPPDATA")
         .map(std::path::PathBuf::from)
-        .map(|dir| dir.join("com.panic.infodesk").join("logs"));
+        .map(|dir| dir.join("com.panic.informdock").join("logs"));
 
     if let Some(dir) = log_dir
         .as_ref()
         .filter(|dir| std::fs::create_dir_all(dir).is_ok())
     {
         prune_logs(dir);
-        let appender = tracing_appender::rolling::daily(dir, "info-desk.log");
+        let appender = tracing_appender::rolling::daily(dir, "informdock.log");
         let (writer, guard) = tracing_appender::non_blocking(appender);
         let _ = LOG_GUARD.set(guard);
         let _ = builder.with_writer(writer).try_init();
@@ -94,7 +94,7 @@ fn setup_tray(app: &tauri::App) -> tauri::Result<()> {
     )?;
 
     let mut builder = TrayIconBuilder::with_id("main")
-        .tooltip("Info Desk")
+        .tooltip("InformDock")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -212,11 +212,11 @@ pub fn run() {
             if let Some(shortcut) = panel.config().shortcut.to_shortcut()
                 && let Err(err) = app.global_shortcut().register(shortcut)
             {
-                // Um atalho já usado por outro app não pode impedir o Info Desk de abrir.
+                // Um atalho já usado por outro app não pode impedir o InformDock de abrir.
                 warn!(error = %err, "não foi possível registrar o atalho global; o app segue sem ele");
             }
 
-            info!("info-desk iniciado");
+            info!("informdock iniciado");
 
             let config = panel.config();
             let (area, scale) = layout(&handle, &config.monitor);
@@ -242,7 +242,7 @@ mod tests {
         let dir = tempfile::tempdir().expect("tempdir");
         for day in 1..=20 {
             std::fs::write(
-                dir.path().join(format!("info-desk.log.2026-01-{day:02}")),
+                dir.path().join(format!("informdock.log.2026-01-{day:02}")),
                 b"log",
             )
             .expect("write");
@@ -259,12 +259,12 @@ mod tests {
                 entry
                     .file_name()
                     .to_string_lossy()
-                    .starts_with("info-desk.log.")
+                    .starts_with("informdock.log.")
             })
             .count();
         assert_eq!(remaining, MAX_LOG_FILES);
-        assert!(!dir.path().join("info-desk.log.2026-01-01").exists());
-        assert!(dir.path().join("info-desk.log.2026-01-20").exists());
+        assert!(!dir.path().join("informdock.log.2026-01-01").exists());
+        assert!(dir.path().join("informdock.log.2026-01-20").exists());
         assert!(dir.path().join("outro.txt").exists());
     }
 }

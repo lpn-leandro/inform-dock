@@ -1,11 +1,11 @@
-param(
+﻿param(
   [Parameter(Mandatory = $true)][string]$Root,
   [Parameter(Mandatory = $true)][int]$WaitProcessId,
   [Parameter(Mandatory = $true)][string]$Release
 )
 
 $ErrorActionPreference = "Continue"
-$logDir = Join-Path $env:LOCALAPPDATA "com.panic.infodesk\logs"
+$logDir = Join-Path $env:LOCALAPPDATA "com.panic.informdock\logs"
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir "dev-build.log"
 
@@ -42,7 +42,7 @@ if ($code -eq 0 -and (Test-Path $Release)) {
 Add-Type -AssemblyName System.Windows.Forms
 [System.Windows.Forms.MessageBox]::Show(
   "Falha ao recompilar.`n`nLog: $log`n`nO modo de desenvolvimento será reaberto.",
-  "Info Desk"
+  "InformDock"
 ) | Out-Null
 Start-Process -FilePath "cmd.exe" -ArgumentList "/C", "npm run tauri dev" -WorkingDirectory $Root
 exit 1

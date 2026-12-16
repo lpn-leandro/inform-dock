@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Info Desk",
+  "productName": "InformDock",
   "version": "0.1.0",
-  "identifier": "com.panic.infodesk",
+  "identifier": "com.panic.informdock",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Info Desk",
+        "title": "InformDock",
         "width": 380,
         "height": 880,
         "x": 0,

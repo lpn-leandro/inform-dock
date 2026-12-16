@@ -2,8 +2,8 @@ import { invoke } from "@tauri-apps/api/core";
 import { z } from "zod";
 import { readLocalStorage, writeLocalStorage } from "../../shared/storage/safe-storage";
 
-const CLAIMED_KEY = "info-desk.giveaways.claimed";
-const SEEN_KEY = "info-desk.giveaways.seen";
+const CLAIMED_KEY = "informdock.giveaways.claimed";
+const SEEN_KEY = "informdock.giveaways.seen";
 const MAX_CLAIMED = 500;
 const MAX_SEEN = 1000;
 

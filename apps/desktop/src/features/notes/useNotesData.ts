@@ -216,7 +216,7 @@ export function useNotesData() {
     setMarkers(snapshot.markers);
     setStorageError(null);
     setStorageDegraded(false);
-    window.dispatchEvent(new Event("info-desk:claims-changed"));
+    window.dispatchEvent(new Event("informdock:claims-changed"));
     if (snapshot.discarded > 0) {
       logger.warn(`${snapshot.discarded} registro(s) inválido(s) descartado(s) no backup.`);
     }
@@ -235,7 +235,7 @@ export function useNotesData() {
     setMarkers(snapshot.markers);
     setStorageError(null);
     setStorageDegraded(false);
-    window.dispatchEvent(new Event("info-desk:claims-changed"));
+    window.dispatchEvent(new Event("informdock:claims-changed"));
     return {
       notes: snapshot.notes.length,
       markers: snapshot.markers.length,

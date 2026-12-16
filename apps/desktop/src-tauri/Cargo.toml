@@ -1,12 +1,12 @@
 [package]
-name = "info-desk"
+name = "informdock"
 version = "0.1.0"
-description = "Painel lateral de tarefas"
-authors = ["Info Desk contributors"]
+description = "Painel retratil de produtividade e utilitarios na borda da tela"
+authors = ["InformDock contributors"]
 edition = "2024"
 
 [lib]
-name = "info_desk_lib"
+name = "informdock_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

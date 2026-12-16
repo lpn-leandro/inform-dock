@@ -169,13 +169,13 @@ pub fn data_dir(app: &AppHandle) -> AppResult<PathBuf> {
 }
 
 fn db_path(app: &AppHandle) -> AppResult<PathBuf> {
-    Ok(data_dir(app)?.join("info-desk.sqlite"))
+    Ok(data_dir(app)?.join("informdock.sqlite"))
 }
 
 fn is_backup_name(name: &str) -> bool {
-    (name.starts_with("info-desk.backup-")
-        || name.starts_with("info-desk.pre-import-")
-        || name.starts_with("info-desk.before-restore-"))
+    (name.starts_with("informdock.backup-")
+        || name.starts_with("informdock.pre-import-")
+        || name.starts_with("informdock.before-restore-"))
         && name.ends_with(".sqlite")
 }
 
@@ -247,7 +247,7 @@ fn copy_to_backup(path: &Path, prefix: &str) -> AppResult<Option<PathBuf>> {
 
 /// Copia o banco antes de aplicar uma migração.
 fn backup_before_migration(path: &Path, from_version: i64) -> AppResult<()> {
-    copy_to_backup(path, &format!("info-desk.backup-v{from_version}"))?;
+    copy_to_backup(path, &format!("informdock.backup-v{from_version}"))?;
     Ok(())
 }
 
@@ -634,7 +634,7 @@ pub fn import_from(app: &AppHandle, source: &Path) -> AppResult<ImportOutcome> {
     let sanitized = sanitize_backup(backup)?;
 
     let path = db_path(app)?;
-    let pre_import = copy_to_backup(&path, "info-desk.pre-import")?;
+    let pre_import = copy_to_backup(&path, "informdock.pre-import")?;
     save_inner(app, &sanitized.snapshot)?;
     {
         let mut connection = open(app)?;
@@ -680,7 +680,7 @@ pub fn restore_latest(app: &AppHandle) -> AppResult<Option<RestoreOutcome>> {
     };
 
     let target = db_path(app)?;
-    let safety = copy_to_backup(&target, "info-desk.before-restore")?;
+    let safety = copy_to_backup(&target, "informdock.before-restore")?;
     fs::copy(&chosen.path, &target)?;
     let snapshot = load_inner(app)?;
     prune_backups(&dir, MAX_BACKUPS);
@@ -705,7 +705,7 @@ fn inspect_database(path: &Path) -> AppResult<(i64, String, i64, i64)> {
 pub fn diagnostics(app: &AppHandle) -> AppResult<StorageDiagnostics> {
     let _guard = lock_db();
     let dir = data_dir(app)?;
-    let path = dir.join("info-desk.sqlite");
+    let path = dir.join("informdock.sqlite");
     let exists = path.exists();
     let mut result = StorageDiagnostics {
         path: path.display().to_string(),
@@ -770,7 +770,7 @@ mod tests {
     #[test]
     fn backs_up_before_migrating_an_existing_database() {
         let dir = tempfile::tempdir().expect("tempdir");
-        let path = dir.path().join("info-desk.sqlite");
+        let path = dir.path().join("informdock.sqlite");
 
         {
             let connection = Connection::open(&path).expect("open");
@@ -801,7 +801,7 @@ mod tests {
         for index in 0..5 {
             fs::write(
                 dir.path()
-                    .join(format!("info-desk.pre-import-{index}.sqlite")),
+                    .join(format!("informdock.pre-import-{index}.sqlite")),
                 b"backup",
             )
             .expect("write");

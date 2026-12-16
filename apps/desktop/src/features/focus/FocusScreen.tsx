@@ -44,7 +44,7 @@ export function FocusScreen({
           <span className="brand-dot" />
           <div>
             <h1>
-              Info Desk<span className="tm">T</span>
+              InformDock<span className="tm">™</span>
             </h1>
             <p>Um bloco de cada vez</p>
           </div>
