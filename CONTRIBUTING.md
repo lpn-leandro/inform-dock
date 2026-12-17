@@ -9,7 +9,11 @@
 
 ## Fluxo
 
+A branch principal é a **`main`** (protegida contra push direto no GitHub). Toda alteração deve ser
+feita em uma nova branch e enviada via **Pull Request**:
+
 ```powershell
+git checkout -b feat/minha-mudanca
 npm ci
 npm run tauri dev
 ```
