@@ -2,6 +2,8 @@
 
 Painel retrátil de produtividade e utilitários na borda da tela para **Windows**, construído com **Tauri v2** (Rust + WebView2) e **React + TypeScript**.
 
+> **Nota:** este projeto foi desenvolvido com auxílio de **Inteligência Artificial (IA)**.
+
 ---
 
 ## O que é

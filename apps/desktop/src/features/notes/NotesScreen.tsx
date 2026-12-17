@@ -68,7 +68,7 @@ export function NotesScreen({
   onClose,
   onQuit,
 }: NotesScreenProps) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>("open");
   const [markerFilter, setMarkerFilter] = useState<MarkerFilter>("all");
   const [sort, setSort] = useState<Sort>("open-first");
   const [filtersOpen, setFiltersOpen] = useState(false);
