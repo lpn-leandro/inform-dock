@@ -2328,6 +2328,15 @@ kbd {
     padding-right: 12px;
   }
 
+  .tabs {
+    gap: 10px;
+  }
+
+  .focus-preset,
+  .shell[data-theme="glass"] .focus-preset {
+    padding: 5px 8px;
+  }
+
   .diagnostics > div {
     grid-template-columns: 1fr;
   }
@@ -2348,6 +2357,29 @@ kbd {
     margin-top: 12px;
     padding-top: 8px;
   }
+
+  .focus {
+    gap: 8px;
+    padding: 10px 16px 14px;
+  }
+
+  .focus-dial {
+    width: min(140px, 38vh);
+  }
+
+  .focus-clock {
+    font-size: clamp(26px, 9vh, 38px);
+  }
+
+  .focus-phase {
+    top: 15%;
+    font-size: 9px;
+  }
+
+  .focus-hint {
+    font-size: 11.5px;
+    line-height: 1.4;
+  }
 }
 
 /* ---------- foco ---------- */
@@ -2357,7 +2389,7 @@ kbd {
   flex: 1;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center;
   gap: 14px;
   padding: 28px 24px 36px;
   text-align: center;
@@ -2448,7 +2480,7 @@ kbd {
 
 .focus-phase {
   position: absolute;
-  top: 36px;
+  top: 17%;
   left: 50%;
   transform: translateX(-50%);
   margin: 0;
