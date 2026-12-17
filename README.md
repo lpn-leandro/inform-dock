@@ -44,7 +44,7 @@ Pré-requisitos: **Node.js 22+**, **Rust (toolchain MSVC)** e **WebView2**.
 
 ```powershell
 git clone <url-do-repositorio>
-cd info-desk   # ou pasta do repositório
+cd inform-dock
 npm ci
 npm run tauri build
 ```
