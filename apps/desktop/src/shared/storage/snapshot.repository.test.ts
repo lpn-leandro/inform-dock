@@ -232,4 +232,26 @@ describe("recuperação", () => {
     await expect(confirmAction("Título", "Mensagem")).resolves.toBe(false);
     confirm.mockRestore();
   });
+
+  it("preserva markerId de notas do SQLite não inicializado quando não há legado", async () => {
+    enableTauri();
+    invokeMock.mockResolvedValue({
+      initialized: false,
+      notes: [
+        {
+          id: "n1",
+          title: "Com marcador",
+          done: false,
+          createdAt: 1,
+          markerId: "m1",
+        },
+      ],
+      markers: [{ id: "m1", name: "Trabalho", color: "#00ff00" }],
+    });
+
+    const loaded = await loadSnapshot();
+
+    expect(loaded.notes[0].markerId).toBe("m1");
+    expect(loaded.markers).toHaveLength(1);
+  });
 });

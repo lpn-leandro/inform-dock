@@ -43,7 +43,7 @@ O **InformDock** funciona como um dock discreto preso a qualquer uma das quatro 
 Pré-requisitos: **Node.js 22+**, **Rust (toolchain MSVC)** e **WebView2**.
 
 ```powershell
-git clone <url-do-repositorio>
+git clone https://github.com/lpn-leandro/inform-dock.git
 cd inform-dock
 npm ci
 npm run tauri build

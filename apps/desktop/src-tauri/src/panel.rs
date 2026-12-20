@@ -172,8 +172,8 @@ fn expand(
     pinned: bool,
     panel: &Panel,
 ) {
-    panel.open.store(true, Ordering::Relaxed);
-    panel.pinned.store(pinned, Ordering::Relaxed);
+    panel.open.store(true, Ordering::Release);
+    panel.pinned.store(pinned, Ordering::Release);
     let config = panel.config();
     let _ = window.set_ignore_cursor_events(false);
     place(window, area, scale, &config);
@@ -188,10 +188,10 @@ fn expand(
 }
 
 pub fn collapse(app: &AppHandle, panel: &Panel) {
-    if !panel.open.swap(false, Ordering::Relaxed) {
+    if !panel.open.swap(false, Ordering::AcqRel) {
         return;
     }
-    panel.pinned.store(false, Ordering::Relaxed);
+    panel.pinned.store(false, Ordering::Release);
     emit_state(app, panel, false);
 
     // Devolve o foco para a janela que estava ativa antes de abrirmos.
@@ -205,7 +205,7 @@ pub fn collapse(app: &AppHandle, panel: &Panel) {
     let open = panel.open.clone();
     std::thread::spawn(move || {
         std::thread::sleep(CLOSE_ANIMATION);
-        if !open.load(Ordering::Relaxed)
+        if !open.load(Ordering::Acquire)
             && let Some(window) = app.get_webview_window("main")
         {
             let _ = window.set_ignore_cursor_events(true);

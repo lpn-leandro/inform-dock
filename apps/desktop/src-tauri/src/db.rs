@@ -423,7 +423,11 @@ pub fn save(app: &AppHandle, snapshot: &StorageSnapshot) -> AppResult<()> {
     save_inner(app, snapshot)
 }
 
-fn write_snapshot(connection: &mut Connection, snapshot: &StorageSnapshot) -> AppResult<()> {
+fn write_snapshot_with_claims(
+    connection: &mut Connection,
+    snapshot: &StorageSnapshot,
+    claims: Option<&[String]>,
+) -> AppResult<()> {
     let transaction = connection.transaction()?;
     transaction.execute("DELETE FROM notes", [])?;
     transaction.execute("DELETE FROM markers", [])?;
@@ -452,6 +456,15 @@ fn write_snapshot(connection: &mut Connection, snapshot: &StorageSnapshot) -> Ap
         }
     }
 
+    if let Some(claims) = claims {
+        let text = serde_json::to_string(&sanitize_claims(claims.to_vec()))?;
+        transaction.execute(
+            "INSERT INTO meta (key, value) VALUES (?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+            params![CLAIMS_META_KEY, text],
+        )?;
+    }
+
     transaction.execute(
         "INSERT INTO meta (key, value) VALUES ('initialized', '1')
          ON CONFLICT(key) DO UPDATE SET value = excluded.value",
@@ -460,6 +473,10 @@ fn write_snapshot(connection: &mut Connection, snapshot: &StorageSnapshot) -> Ap
 
     transaction.commit()?;
     Ok(())
+}
+
+fn write_snapshot(connection: &mut Connection, snapshot: &StorageSnapshot) -> AppResult<()> {
+    write_snapshot_with_claims(connection, snapshot, None)
 }
 
 fn is_hex_color(value: &str) -> bool {
@@ -644,10 +661,13 @@ pub fn import_from(app: &AppHandle, source: &Path) -> AppResult<ImportOutcome> {
 
     let path = db_path(app)?;
     let pre_import = copy_to_backup(&path, "informdock.pre-import")?;
-    save_inner(app, &sanitized.snapshot)?;
     {
         let mut connection = open(app)?;
-        write_claims(&mut connection, &sanitized.claims)?;
+        write_snapshot_with_claims(
+            &mut connection,
+            &sanitized.snapshot,
+            Some(&sanitized.claims),
+        )?;
     }
     let loaded = load_inner(app)?;
 

@@ -20,6 +20,7 @@ const EPIC_ENDPOINT: &str = "https://store-site-backend-static.ak.epicgames.com/
 const GAMERPOWER_ENDPOINT: &str = "https://www.gamerpower.com/api/giveaways?status=active";
 const EPIC_STORE_PREFIX: &str = "https://store.epicgames.com/pt-BR/p/";
 const USER_AGENT: &str = concat!("InformDock/", env!("CARGO_PKG_VERSION"));
+const MAX_RESPONSE_BYTES: usize = 4 * 1024 * 1024;
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Giveaway {
@@ -153,7 +154,6 @@ fn clean_title(raw: &str) -> String {
             " (itchio)",
             " (GOG)",
             " (Ubisoft)",
-            " Steam",
         ] {
             if let Some(stripped) = title.strip_suffix(suffix) {
                 title = stripped.trim_end().to_string();
@@ -409,10 +409,20 @@ async fn fetch_json(client: &reqwest::Client, url: &str) -> Result<Value, String
         .map_err(|err| format!("falha de rede: {err}"))?
         .error_for_status()
         .map_err(|err| format!("resposta inválida: {err}"))?;
-    response
-        .json::<Value>()
+    if response
+        .content_length()
+        .is_some_and(|len| len > MAX_RESPONSE_BYTES as u64)
+    {
+        return Err("resposta grande demais".into());
+    }
+    let bytes = response
+        .bytes()
         .await
-        .map_err(|err| format!("JSON inválido: {err}"))
+        .map_err(|err| format!("falha ao ler resposta: {err}"))?;
+    if bytes.len() > MAX_RESPONSE_BYTES {
+        return Err("resposta grande demais".into());
+    }
+    serde_json::from_slice::<Value>(&bytes).map_err(|err| format!("JSON inválido: {err}"))
 }
 
 static HTTP_CLIENT: OnceLock<Result<reqwest::Client, String>> = OnceLock::new();

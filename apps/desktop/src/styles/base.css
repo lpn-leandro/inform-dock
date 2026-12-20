@@ -591,7 +591,7 @@ button {
 }
 
 .giveaway-store-filter option {
-  background: var(--panel, #111);
+  background: #111;
   color: var(--ink);
   text-transform: none;
 }
@@ -1463,6 +1463,11 @@ kbd {
   cursor: pointer;
 }
 
+.setting-select select option {
+  background: #111;
+  color: var(--ink);
+}
+
 .marker-color {
   width: 27px;
   height: 27px;
@@ -1807,6 +1812,7 @@ kbd {
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 360px;
   max-height: 100%;
   padding: 14px;
   border: 1px solid var(--line-strong);
@@ -2316,6 +2322,16 @@ kbd {
   margin: 10px 16px 14px;
 }
 
+.shell[data-side="top"] .storage-warning,
+.shell[data-side="bottom"] .storage-warning,
+.shell[data-side="top"] .giveaway-note,
+.shell[data-side="bottom"] .giveaway-note {
+  width: calc(100% - 36px);
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 @media (max-width: 380px) {
   .topbar,
   .tabs,
@@ -2328,8 +2344,7 @@ kbd {
     margin-right: auto;
   }
 
-  .settings,
-  .notes {
+  .settings {
     padding-left: 12px;
     padding-right: 12px;
   }
@@ -2370,11 +2385,11 @@ kbd {
   }
 
   .focus-dial {
-    width: min(140px, 38vh);
+    width: min(140px, 42vh);
   }
 
   .focus-clock {
-    font-size: clamp(26px, 9vh, 38px);
+    font-size: clamp(20px, 9vh, 38px);
   }
 
   .focus-phase {

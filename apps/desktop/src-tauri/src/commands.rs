@@ -186,6 +186,9 @@ pub fn set_shortcut(
     shortcut: ShortcutChoice,
 ) -> AppResult<()> {
     let previous = panel.config().shortcut;
+    if previous == shortcut {
+        return Ok(());
+    }
     let manager = app.global_shortcut();
 
     if let Some(old) = previous.to_shortcut() {
@@ -194,8 +197,10 @@ pub fn set_shortcut(
     if let Some(next) = shortcut.to_shortcut()
         && let Err(err) = manager.register(next)
     {
-        if let Some(old) = previous.to_shortcut() {
-            let _ = manager.register(old);
+        if let Some(old) = previous.to_shortcut()
+            && let Err(rollback_err) = manager.register(old)
+        {
+            tracing::warn!(error = %rollback_err, "falha ao restaurar o atalho anterior");
         }
         return Err(AppError::Message(format!(
             "Não foi possível registrar o atalho: {err}"

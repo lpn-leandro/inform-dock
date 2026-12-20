@@ -31,6 +31,7 @@ export function UpdateSettings({ settings, updates, onApplyUpdateRepo }: UpdateS
     if (!normalizedRepo) return;
     onApplyUpdateRepo(normalizedRepo);
     setRepoDraft(normalizedRepo);
+    updates.reset();
   };
 
   const handleUpdateAction = () => {
