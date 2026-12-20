@@ -231,8 +231,8 @@ fn prune_backups(dir: &Path, keep: usize) -> usize {
     removed
 }
 
-/// Copia o banco atual para um backup nomeado e aplica a retenção.
-fn copy_to_backup(path: &Path, prefix: &str) -> AppResult<Option<PathBuf>> {
+/// Copia o banco atual para um backup nomeado, opcionalmente aplicando retenção.
+fn copy_to_backup_with_prune(path: &Path, prefix: &str, prune: bool) -> AppResult<Option<PathBuf>> {
     if !path.exists() {
         return Ok(None);
     }
@@ -241,8 +241,15 @@ fn copy_to_backup(path: &Path, prefix: &str) -> AppResult<Option<PathBuf>> {
     };
     let backup = dir.join(format!("{prefix}-{}.sqlite", timestamp()));
     fs::copy(path, &backup)?;
-    prune_backups(dir, MAX_BACKUPS);
+    if prune {
+        prune_backups(dir, MAX_BACKUPS);
+    }
     Ok(Some(backup))
+}
+
+/// Copia o banco atual para um backup nomeado e aplica a retenção.
+fn copy_to_backup(path: &Path, prefix: &str) -> AppResult<Option<PathBuf>> {
+    copy_to_backup_with_prune(path, prefix, true)
 }
 
 /// Copia o banco antes de aplicar uma migração.
@@ -271,8 +278,10 @@ fn migrate(connection: &Connection, path: Option<&Path>) -> AppResult<()> {
         if version <= current {
             continue;
         }
-        connection.execute_batch(sql)?;
-        connection.pragma_update(None, "user_version", version)?;
+        let tx = connection.unchecked_transaction()?;
+        tx.execute_batch(sql)?;
+        tx.pragma_update(None, "user_version", version)?;
+        tx.commit()?;
     }
 
     Ok(())
@@ -680,8 +689,19 @@ pub fn restore_latest(app: &AppHandle) -> AppResult<Option<RestoreOutcome>> {
     };
 
     let target = db_path(app)?;
-    let safety = copy_to_backup(&target, "informdock.before-restore")?;
-    fs::copy(&chosen.path, &target)?;
+    let safety = copy_to_backup_with_prune(&target, "informdock.before-restore", false)?;
+    let temp = target.with_file_name(format!(
+        ".{}.{}.tmp",
+        target
+            .file_name()
+            .and_then(|name| name.to_str())
+            .unwrap_or("informdock.sqlite"),
+        std::process::id()
+    ));
+    if let Err(err) = fs::copy(&chosen.path, &temp).and_then(|_| fs::rename(&temp, &target)) {
+        let _ = fs::remove_file(&temp);
+        return Err(err.into());
+    }
     let snapshot = load_inner(app)?;
     prune_backups(&dir, MAX_BACKUPS);
 

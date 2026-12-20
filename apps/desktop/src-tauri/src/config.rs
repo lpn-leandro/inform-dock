@@ -253,8 +253,10 @@ fn write_atomic(path: &Path, text: &str) -> AppResult<()> {
             .unwrap_or("config.json"),
         std::process::id()
     ));
-    fs::write(&temp, text)?;
-    fs::rename(&temp, path)?;
+    if let Err(err) = fs::write(&temp, text).and_then(|()| fs::rename(&temp, path)) {
+        let _ = fs::remove_file(&temp);
+        return Err(err.into());
+    }
     Ok(())
 }
 

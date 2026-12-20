@@ -44,6 +44,9 @@ export function useFocusTimer(options?: UseFocusTimerOptions): FocusController {
   const remainingRef = useRef(remaining);
   remainingRef.current = remaining;
 
+  const runningRef = useRef(running);
+  runningRef.current = running;
+
   const onPhaseCompleteRef = useRef(options?.onPhaseComplete);
   onPhaseCompleteRef.current = options?.onPhaseComplete;
 
@@ -84,22 +87,27 @@ export function useFocusTimer(options?: UseFocusTimerOptions): FocusController {
   }, [running]);
 
   const start = useCallback(() => {
-    setRunning((current) => {
-      if (!current) playFocusStart();
-      return true;
-    });
+    if (!runningRef.current) {
+      runningRef.current = true;
+      playFocusStart();
+      setRunning(true);
+    }
   }, []);
 
-  const pause = useCallback(() => setRunning(false), []);
+  const pause = useCallback(() => {
+    runningRef.current = false;
+    setRunning(false);
+  }, []);
 
   const toggle = useCallback(() => {
-    setRunning((current) => {
-      if (!current) playFocusStart();
-      return !current;
-    });
+    const next = !runningRef.current;
+    runningRef.current = next;
+    if (next) playFocusStart();
+    setRunning(next);
   }, []);
 
   const reset = useCallback(() => {
+    runningRef.current = false;
     setRunning(false);
     const fresh = durationFor(phaseRef.current, presetRef.current);
     remainingRef.current = fresh;
@@ -107,6 +115,7 @@ export function useFocusTimer(options?: UseFocusTimerOptions): FocusController {
   }, []);
 
   const skip = useCallback(() => {
+    runningRef.current = false;
     setRunning(false);
     const next = nextPhase(phaseRef.current);
     const fresh = durationFor(next, presetRef.current);
@@ -117,6 +126,7 @@ export function useFocusTimer(options?: UseFocusTimerOptions): FocusController {
   }, []);
 
   const selectPreset = useCallback((nextPreset: FocusPresetId) => {
+    runningRef.current = false;
     setRunning(false);
     presetRef.current = nextPreset;
     phaseRef.current = "focus";

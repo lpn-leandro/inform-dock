@@ -1,7 +1,8 @@
 # Arquitetura
 
 O InformDock é um app Tauri v2 com frontend React/TypeScript e backend Rust. O objetivo é
-manter um painel de notas rápido, local-first e sem dependência de rede.
+manter um painel de produtividade rápido e local-first (notas, marcadores e preferências
+ficam na máquina do usuário, com rede opcional apenas para ofertas grátis e atualizações).
 
 ## Monorepo
 
@@ -104,7 +105,7 @@ O ambiente é decidido em tempo de compilação (`cfg!(debug_assertions)`) e exp
 
 - `dev`: o comando `dev_rebuild` inicia `scripts/dev-rebuild.ps1`, que espera o app fechar,
   roda `npm run tauri build` e abre o build de release. O log fica em
-  `%LOCALAPPDATA%\com.panic.infodesk\logs\dev-build.log`.
+  `%LOCALAPPDATA%\com.panic.informdock\logs\dev-build.log`.
 - `release`: `check_update` e `install_update` usam `tauri-plugin-updater` com o endpoint
   `https://github.com/<owner>/<repo>/releases/latest/download/latest.json`. O repositório
   vem de `config.json` (`updates.repo`) e a chave pública fica em
@@ -112,7 +113,7 @@ O ambiente é decidido em tempo de compilação (`cfg!(debug_assertions)`) e exp
 
 Os artefatos assinados são gerados por `npm run release`, que ativa
 `bundle.createUpdaterArtifacts` via `tauri.updater.conf.json` e usa a chave privada em
-`%USERPROFILE%\.tauri\info-desk.key` (nunca versionada).
+`%USERPROFILE%\.tauri\informdock.key` (nunca versionada).
 
 ### Fluxo de dados das notas
 

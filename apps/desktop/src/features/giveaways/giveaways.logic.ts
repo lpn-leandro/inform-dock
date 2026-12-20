@@ -73,8 +73,13 @@ export function toggleClaimed(claimed: Set<string>, id: string): Set<string> {
 export function sortGiveaways(items: Giveaway[]): Giveaway[] {
   return [...items].sort((a, b) => {
     if (a.ends_at && b.ends_at) {
-      const byDate = a.ends_at.localeCompare(b.ends_at);
-      if (byDate !== 0) return byDate;
+      const timeA = Date.parse(a.ends_at);
+      const timeB = Date.parse(b.ends_at);
+      if (!Number.isNaN(timeA) && !Number.isNaN(timeB)) {
+        if (timeA !== timeB) return timeA - timeB;
+      } else if (Number.isNaN(timeA) !== Number.isNaN(timeB)) {
+        return Number.isNaN(timeA) ? 1 : -1;
+      }
     } else if (a.ends_at !== b.ends_at) {
       return a.ends_at ? -1 : 1;
     }

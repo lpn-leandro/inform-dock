@@ -57,6 +57,11 @@ button {
   animation: breathe-y 3.8s ease-in-out infinite;
 }
 
+.shell[data-open="true"] .handle {
+  opacity: 0;
+  animation: none;
+}
+
 @keyframes breathe-y {
   0%,
   100% {
@@ -112,7 +117,7 @@ button {
   transform: translateX(0);
 }
 
-.shell[data-side="left"] .icon-button svg {
+.shell[data-side="left"] .icon-button.collapse svg {
   transform: scaleX(-1);
 }
 
@@ -1067,7 +1072,8 @@ button {
     color 0.14s ease;
 }
 
-.task:hover .remove {
+.task:hover .remove,
+.task:focus-within .remove {
   opacity: 1;
 }
 
@@ -2525,11 +2531,28 @@ kbd {
 
 .focus-actions .ghost-button {
   padding: 8px 13px;
+  border: 1px solid var(--line);
+  background: rgba(242, 242, 240, 0.04);
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.focus-actions .ghost-button:hover {
+  border-color: var(--line-strong);
+  background: rgba(242, 242, 240, 0.08);
+  color: var(--ink);
 }
 
 .focus-primary {
   border-color: var(--line-strong);
+  background: rgba(242, 242, 240, 0.08);
   color: var(--ink);
+}
+
+.focus-primary:hover {
+  background: rgba(242, 242, 240, 0.14);
 }
 
 .focus-count {

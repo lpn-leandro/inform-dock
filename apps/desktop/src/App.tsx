@@ -41,6 +41,13 @@ export default function App() {
 
   const focus = useFocusTimer({ onPhaseComplete: handleFocusPhaseComplete });
   const giveaways = useGiveaways(giveawaysEnabled);
+  const { pause: pauseFocus } = focus;
+
+  useEffect(() => {
+    if (!focusEnabled && focus.running) {
+      pauseFocus();
+    }
+  }, [focusEnabled, focus.running, pauseFocus]);
   const fallbackModule =
     MODULE_DEFINITIONS.find((module) => isModuleEnabled(modules, module.id))?.id ?? null;
   const activeModule =
@@ -107,7 +114,7 @@ export default function App() {
         <div className="screen" hidden={view === "settings" || activeModule !== "notes"}>
           {notesEnabled ? (
             <NotesScreen
-              active={activeModule === "notes"}
+              active={panel.open && activeModule === "notes"}
               open={panel.open}
               modules={modules}
               badges={{ giveaways: giveaways.newCount }}
@@ -135,7 +142,7 @@ export default function App() {
         <div className="screen" hidden={view === "settings" || activeModule !== "giveaways"}>
           {giveawaysEnabled ? (
             <GiveawaysScreen
-              active={activeModule === "giveaways"}
+              active={panel.open && activeModule === "giveaways"}
               modules={modules}
               badges={{ giveaways: giveaways.newCount }}
               giveaways={giveaways}
@@ -149,7 +156,7 @@ export default function App() {
         <div className="screen" hidden={view === "settings" || activeModule !== "focus"}>
           {focusEnabled ? (
             <FocusScreen
-              active={activeModule === "focus"}
+              active={panel.open && activeModule === "focus"}
               modules={modules}
               focus={focus}
               onSelectModule={setView}
@@ -171,6 +178,7 @@ export default function App() {
 
         {view === "settings" && (
           <SettingsScreen
+            active={panel.open}
             settings={panel.settings}
             side={panel.side}
             horizontal={panel.horizontal}

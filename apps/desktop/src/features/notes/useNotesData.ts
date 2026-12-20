@@ -41,7 +41,12 @@ export function useNotesData() {
   latestRef.current = { tasks, markers };
 
   const pendingSaveRef = useRef(false);
+  const dirtyRef = useRef(false);
   const saveTimerRef = useRef<number | null>(null);
+
+  const markDirty = useCallback(() => {
+    dirtyRef.current = true;
+  }, []);
 
   const persistSnapshot = useCallback(async (nextTasks: Task[], nextMarkers: Marker[]) => {
     if (saveTimerRef.current !== null) {
@@ -72,6 +77,8 @@ export function useNotesData() {
       .then((snapshot) => {
         if (cancelled) return;
         const nextNotes = !snapshot.initialized && !snapshot.legacy ? seedNotes() : snapshot.notes;
+        // Só persiste automaticamente na hidratação se for migração legada ou seed inicial saudável.
+        dirtyRef.current = !snapshot.degraded && !snapshot.initialized;
         setTasks(nextNotes);
         setMarkers(snapshot.markers);
         setHydrated(true);
@@ -92,6 +99,7 @@ export function useNotesData() {
         setStorageError(
           "Não foi possível carregar as notas. Usando dados iniciais. Abra os Ajustes para diagnosticar o armazenamento.",
         );
+        dirtyRef.current = false;
         setTasks(seedNotes());
         setMarkers([]);
         setHydrated(true);
@@ -103,7 +111,7 @@ export function useNotesData() {
   }, []);
 
   useEffect(() => {
-    if (!hydrated) return;
+    if (!hydrated || !dirtyRef.current) return;
     pendingSaveRef.current = true;
     saveTimerRef.current = window.setTimeout(() => {
       saveTimerRef.current = null;
@@ -128,42 +136,74 @@ export function useNotesData() {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [persistNow]);
 
-  const addNote = useCallback((title: string) => {
-    const trimmed = title.trim();
-    if (!trimmed) return;
-    setTasks((current) => [
-      { id: crypto.randomUUID(), title: trimmed, done: false, createdAt: Date.now() },
-      ...current,
-    ]);
-  }, []);
+  const addNote = useCallback(
+    (title: string) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      markDirty();
+      setTasks((current) => [
+        { id: crypto.randomUUID(), title: trimmed, done: false, createdAt: Date.now() },
+        ...current,
+      ]);
+    },
+    [markDirty],
+  );
 
-  const toggleNote = useCallback((id: string) => {
-    setTasks((current) =>
-      current.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
-    );
-  }, []);
+  const toggleNote = useCallback(
+    (id: string) => {
+      markDirty();
+      setTasks((current) =>
+        current.map((task) => (task.id === id ? { ...task, done: !task.done } : task)),
+      );
+    },
+    [markDirty],
+  );
 
-  const removeNotes = useCallback((ids: Set<string>) => {
-    setTasks((current) => current.filter((task) => !ids.has(task.id)));
-  }, []);
+  const removeNotes = useCallback(
+    (ids: Set<string>) => {
+      markDirty();
+      setTasks((current) => current.filter((task) => !ids.has(task.id)));
+    },
+    [markDirty],
+  );
 
-  const setDone = useCallback((ids: Set<string>, done: boolean) => {
-    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, done } : task)));
-  }, []);
+  const setDone = useCallback(
+    (ids: Set<string>, done: boolean) => {
+      markDirty();
+      setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, done } : task)));
+    },
+    [markDirty],
+  );
 
-  const setArchived = useCallback((ids: Set<string>, archived: boolean) => {
-    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, archived } : task)));
-  }, []);
+  const setArchived = useCallback(
+    (ids: Set<string>, archived: boolean) => {
+      markDirty();
+      setTasks((current) =>
+        current.map((task) => (ids.has(task.id) ? { ...task, archived } : task)),
+      );
+    },
+    [markDirty],
+  );
 
-  const toggleArchive = useCallback((id: string) => {
-    setTasks((current) =>
-      current.map((task) => (task.id === id ? { ...task, archived: !task.archived } : task)),
-    );
-  }, []);
+  const toggleArchive = useCallback(
+    (id: string) => {
+      markDirty();
+      setTasks((current) =>
+        current.map((task) => (task.id === id ? { ...task, archived: !task.archived } : task)),
+      );
+    },
+    [markDirty],
+  );
 
-  const assignMarker = useCallback((ids: Set<string>, markerId: string | null) => {
-    setTasks((current) => current.map((task) => (ids.has(task.id) ? { ...task, markerId } : task)));
-  }, []);
+  const assignMarker = useCallback(
+    (ids: Set<string>, markerId: string | null) => {
+      markDirty();
+      setTasks((current) =>
+        current.map((task) => (ids.has(task.id) ? { ...task, markerId } : task)),
+      );
+    },
+    [markDirty],
+  );
 
   const addMarker = useCallback(
     (name: string, color: string): MarkerMutationResult => {
@@ -174,10 +214,11 @@ export function useNotesData() {
       if (isMarkerNameTaken(markers, parsed.data.name)) {
         return { ok: false, error: "Já existe um marcador com esse nome." };
       }
+      markDirty();
       setMarkers((current) => [...current, parsed.data]);
       return { ok: true, marker: parsed.data };
     },
-    [markers],
+    [markers, markDirty],
   );
 
   const updateMarker = useCallback(
@@ -189,20 +230,25 @@ export function useNotesData() {
       if (isMarkerNameTaken(markers, parsed.data.name, id)) {
         return { ok: false, error: "Já existe um marcador com esse nome." };
       }
+      markDirty();
       setMarkers((current) =>
         current.map((marker) => (marker.id === id ? { ...marker, ...parsed.data } : marker)),
       );
       return { ok: true, marker: parsed.data };
     },
-    [markers],
+    [markers, markDirty],
   );
 
-  const removeMarker = useCallback((id: string) => {
-    setMarkers((current) => current.filter((marker) => marker.id !== id));
-    setTasks((current) =>
-      current.map((task) => (task.markerId === id ? { ...task, markerId: null } : task)),
-    );
-  }, []);
+  const removeMarker = useCallback(
+    (id: string) => {
+      markDirty();
+      setMarkers((current) => current.filter((marker) => marker.id !== id));
+      setTasks((current) =>
+        current.map((task) => (task.markerId === id ? { ...task, markerId: null } : task)),
+      );
+    },
+    [markDirty],
+  );
 
   const exportData = useCallback(async (): Promise<string | null> => {
     return exportSnapshot();
@@ -212,6 +258,8 @@ export function useNotesData() {
     const outcome = await importSnapshot();
     if (outcome === null) return null;
     const { snapshot } = outcome;
+    dirtyRef.current = false;
+    pendingSaveRef.current = false;
     setTasks(snapshot.notes);
     setMarkers(snapshot.markers);
     setStorageError(null);
@@ -231,6 +279,8 @@ export function useNotesData() {
     const outcome = await restoreSnapshot();
     if (outcome === null) return null;
     const { snapshot } = outcome;
+    dirtyRef.current = false;
+    pendingSaveRef.current = false;
     setTasks(snapshot.notes);
     setMarkers(snapshot.markers);
     setStorageError(null);

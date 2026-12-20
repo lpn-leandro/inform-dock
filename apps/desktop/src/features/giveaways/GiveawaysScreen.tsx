@@ -50,8 +50,8 @@ export function GiveawaysScreen({
   const [store, setStore] = useState<GiveawayStoreFilter>("all");
 
   useEffect(() => {
-    if (active) giveaways.markSeen();
-  }, [active, giveaways.markSeen]);
+    if (active && giveaways.items.length > 0) giveaways.markSeen();
+  }, [active, giveaways.items.length, giveaways.markSeen]);
 
   useEffect(() => {
     if (!active) return;

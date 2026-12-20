@@ -2,8 +2,16 @@
 
 ## Modelo
 
-O InformDock é um app local-first: não faz requisições de rede, não coleta telemetria e
-não envia dados para servidores. Notas e configurações ficam na máquina do usuário.
+O InformDock é um app local-first: notas, marcadores e configurações ficam na máquina do
+usuário, sem conta nem servidor próprio. O aplicativo faz apenas requisições de rede
+opcionais e específicas:
+
+- **Ofertas grátis** (`giveaways_fetch`): consulta APIs públicas da Epic Games Store e do
+  GamerPower quando o módulo está habilitado.
+- **Atualizações** (`check_update` / `install_update`): consulta e baixa releases assinadas
+  do repositório GitHub configurado (`plugins.updater.pubkey`), usando `tauri-plugin-updater`.
+
+Não há coleta de telemetria nem envio das suas notas ou configurações para terceiros.
 
 ## Superfície
 
@@ -12,7 +20,8 @@ não envia dados para servidores. Notas e configurações ficam na máquina do u
   superfície e deve validar entradas.
 - `storage_save` reescreve o snapshot em transação; não há execução de SQL vindo do
   frontend.
-- Links externos não são abertos pelo app (o plugin opener foi removido).
+- Links externos de ofertas são abertos apenas via comando `open_external`, que valida
+  estritamente esquemas `http`/`https` antes de delegar ao sistema operacional.
 
 ## Dados
 

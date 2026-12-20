@@ -148,7 +148,10 @@ export async function loadSnapshot(): Promise<StorageSnapshot> {
       const legacy = readLegacy();
       const useLegacy = legacy.present;
       return {
-        notes: cleanReferences(useLegacy ? legacy.notes : notes.tasks, legacy.markers),
+        notes: cleanReferences(
+          useLegacy ? legacy.notes : notes.tasks,
+          useLegacy ? legacy.markers : markers.markers,
+        ),
         markers: useLegacy ? legacy.markers : markers.markers,
         initialized: false,
         legacy: useLegacy,

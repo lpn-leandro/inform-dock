@@ -108,7 +108,8 @@ export function UpdateSettings({ settings, updates, onApplyUpdateRepo }: UpdateS
       {updates.progress && (
         <progress
           className="update-progress"
-          value={updates.progress.downloaded}
+          aria-label="Progresso da atualização"
+          value={updates.progress.total ? updates.progress.downloaded : undefined}
           max={updates.progress.total ?? undefined}
         />
       )}

@@ -69,9 +69,20 @@ export function usePanel() {
       .then(apply)
       .catch((error: unknown) => logger.warn("Estado do painel indisponível.", error));
 
-    const unlisten = listen<PanelState>("panel:state", (event) => apply(event.payload));
+    let stop: (() => void) | undefined;
+    let cancelled = false;
+    listen<PanelState>("panel:state", (event) => {
+      if (!cancelled) apply(event.payload);
+    })
+      .then((unlisten) => {
+        if (cancelled) unlisten();
+        else stop = unlisten;
+      })
+      .catch((error: unknown) => logger.warn("Falha ao ouvir o estado do painel.", error));
+
     return () => {
-      void unlisten.then((off) => off());
+      cancelled = true;
+      stop?.();
     };
   }, []);
 
@@ -289,7 +300,8 @@ export function usePanel() {
     if (drag.axis === "y") {
       const delta = (event.screenY - drag.startY) / scale;
       const raw = drag.mode === "down" ? drag.startValue + delta : drag.startValue - delta;
-      const next = Math.round(Math.min(Math.max(raw, MIN_HEIGHT), settings.available_height));
+      const availableHeight = settings.available_height || 1080;
+      const next = Math.round(Math.min(Math.max(raw, MIN_HEIGHT), availableHeight));
       if (next === drag.value) return;
       drag.value = next;
       setSettings((current) => (current ? { ...current, height: next } : current));
@@ -316,10 +328,23 @@ export function usePanel() {
 
     const delta = (event.screenX - drag.startX) / scale;
     const available = settings.available_width || 1920;
-    let width = drag.mode === "right" ? drag.startValue + delta : drag.startValue - delta;
-    let offset = drag.mode === "right" ? drag.startOffset : drag.startOffset + delta;
-    width = Math.round(Math.min(Math.max(width, MIN_WIDTH), available));
-    offset = Math.round(Math.min(Math.max(offset, 0), Math.max(0, available - width)));
+    let width: number;
+    let offset: number;
+    if (drag.mode === "right") {
+      width = Math.round(
+        Math.min(
+          Math.max(drag.startValue + delta, MIN_WIDTH),
+          Math.max(MIN_WIDTH, available - drag.startOffset),
+        ),
+      );
+      offset = Math.round(Math.min(Math.max(drag.startOffset, 0), Math.max(0, available - width)));
+    } else {
+      const rightEdge = Math.min(available, drag.startOffset + drag.startValue);
+      width = Math.round(
+        Math.min(Math.max(drag.startValue - delta, MIN_WIDTH), Math.max(MIN_WIDTH, rightEdge)),
+      );
+      offset = Math.round(Math.max(0, rightEdge - width));
+    }
     if (width === drag.value && offset === drag.offset) return;
     drag.value = width;
     drag.offset = offset;

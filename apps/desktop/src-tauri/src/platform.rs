@@ -137,7 +137,11 @@ pub fn pick_screen(app: &AppHandle, choice: &MonitorChoice) -> Option<Screen> {
         MonitorChoice::Named(name) => match name.as_str() {
             "cursor" => {
                 let (x, y) = cursor_position().unwrap_or((0, 0));
-                list.iter().copied().find(|s| contains(s, x, y))
+                list.iter()
+                    .copied()
+                    .find(|s| contains(s, x, y))
+                    .or_else(|| primary_screen(app))
+                    .or_else(|| list.first().copied())
             }
             "rightmost" => list
                 .iter()
@@ -194,10 +198,10 @@ pub fn apply_placement(target: PlaceTarget<'_>) {
         .outer_position()
         .map(|p| p.x == x && p.y == y)
         .unwrap_or(false);
-    if !size_ok {
-        let _ = window.set_size(Size::Physical(PhysicalSize::new(w, h)));
-    }
     if !pos_ok {
         let _ = window.set_position(Position::Physical(PhysicalPosition::new(x, y)));
+    }
+    if !size_ok {
+        let _ = window.set_size(Size::Physical(PhysicalSize::new(w, h)));
     }
 }

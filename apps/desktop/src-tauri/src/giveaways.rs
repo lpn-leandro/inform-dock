@@ -19,7 +19,7 @@ use crate::error::{AppError, AppResult};
 const EPIC_ENDPOINT: &str = "https://store-site-backend-static.ak.epicgames.com/freeGamesPromotions?locale=pt-BR&country=BR&allowCountries=BR";
 const GAMERPOWER_ENDPOINT: &str = "https://www.gamerpower.com/api/giveaways?status=active";
 const EPIC_STORE_PREFIX: &str = "https://store.epicgames.com/pt-BR/p/";
-const USER_AGENT: &str = "InformDock/0.1";
+const USER_AGENT: &str = concat!("InformDock/", env!("CARGO_PKG_VERSION"));
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct Giveaway {
@@ -90,24 +90,22 @@ fn none_if_empty(value: &str) -> Option<String> {
 /// Converte `2026-12-29 23:59:00` em `2026-12-29T23:59` (ordenável como texto).
 fn parse_gamerpower_date(raw: &str) -> Option<String> {
     let value = raw.trim();
-    let bytes = value.as_bytes();
-    if value.len() < 16 || bytes.get(10) != Some(&b' ') {
+    if value.as_bytes().get(10) != Some(&b' ') {
         return None;
     }
-    Some(format!("{}T{}", &value[..10], &value[11..16]))
+    let date = value.get(..10)?;
+    let time = value.get(11..16)?;
+    Some(format!("{date}T{time}"))
 }
 
 /// Converte um ISO completo em `AAAA-MM-DDTHH:MM`.
 fn parse_iso_minute(raw: &str) -> Option<String> {
     let value = raw.trim();
-    if value.len() < 16 {
-        return None;
-    }
     let bytes = value.as_bytes();
     if bytes.get(4) != Some(&b'-') || bytes.get(10) != Some(&b'T') {
         return None;
     }
-    Some(value[..16].to_string())
+    value.get(..16).map(str::to_string)
 }
 
 fn map_store(platforms: &str) -> Option<&'static str> {
@@ -177,11 +175,17 @@ pub fn normalize_title(title: &str) -> String {
         "steam key",
         "epic games",
         "giveaway",
-        "steam",
     ] {
         lower = lower.replace(noise, " ");
     }
-    lower.chars().filter(|c| c.is_alphanumeric()).collect()
+    lower
+        .split_whitespace()
+        .filter(|word| *word != "steam")
+        .collect::<Vec<_>>()
+        .join(" ")
+        .chars()
+        .filter(|c| c.is_alphanumeric())
+        .collect()
 }
 
 /// Extrai apenas ofertas ativas, para PC e de lojas conhecidas.
@@ -344,10 +348,12 @@ pub fn combine(epic: Vec<Giveaway>, gamerpower: Vec<Giveaway>) -> Vec<Giveaway> 
     let mut seen: HashSet<String> = epic
         .iter()
         .map(|item| normalize_title(&item.title))
+        .filter(|key| !key.is_empty())
         .collect();
     let mut items = epic;
     for item in gamerpower {
-        if seen.insert(normalize_title(&item.title)) {
+        let key = normalize_title(&item.title);
+        if key.is_empty() || seen.insert(key) {
             items.push(item);
         }
     }

@@ -35,7 +35,7 @@ function writeIds(key: string, ids: Iterable<string>, max: number): void {
  * Identificadores já resgatados. No desktop ficam no SQLite (e entram no
  * backup); no navegador continuam no localStorage.
  */
-export async function loadClaimed(): Promise<Set<string>> {
+export async function loadClaimed(allowLegacyMigration = true): Promise<Set<string>> {
   const local = readIds(CLAIMED_KEY, claimedSchema);
   if (!isTauriRuntime()) return local;
 
@@ -45,10 +45,13 @@ export async function loadClaimed(): Promise<Set<string>> {
     if (!parsed.success) return local;
 
     const stored = new Set(parsed.data);
-    // Migra a marcação feita antes de o SQLite guardar esses dados.
-    if (stored.size === 0 && local.size > 0) {
+    // Migra a marcação feita antes de o SQLite guardar esses dados apenas na carga inicial.
+    if (allowLegacyMigration && stored.size === 0 && local.size > 0) {
       await saveClaimed(local);
       return local;
+    }
+    if (!allowLegacyMigration) {
+      writeIds(CLAIMED_KEY, stored, MAX_CLAIMED);
     }
     return stored;
   } catch {
