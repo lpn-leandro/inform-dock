@@ -131,10 +131,12 @@ export default function App() {
               onSetArchived={notes.setArchived}
               onToggleArchive={notes.toggleArchive}
               onAssignMarker={notes.assignMarker}
+              onUpdateHeading={notes.updateNoteHeading}
               onSelectModule={setView}
               onOpenSettings={openSettings}
               onClose={handleClose}
               onQuit={handleQuit}
+              shortcut={panel.settings?.shortcut}
             />
           ) : null}
         </div>
@@ -149,6 +151,8 @@ export default function App() {
               onSelectModule={setView}
               onOpenSettings={openSettings}
               onClose={handleClose}
+              onQuit={handleQuit}
+              shortcut={panel.settings?.shortcut}
             />
           ) : null}
         </div>
@@ -162,6 +166,8 @@ export default function App() {
               onSelectModule={setView}
               onOpenSettings={openSettings}
               onClose={handleClose}
+              onQuit={handleQuit}
+              shortcut={panel.settings?.shortcut}
             />
           ) : null}
         </div>
@@ -172,6 +178,8 @@ export default function App() {
               modules={modules}
               onOpenSettings={openSettings}
               onClose={handleClose}
+              onQuit={handleQuit}
+              shortcut={panel.settings?.shortcut}
             />
           </div>
         )}
@@ -191,6 +199,8 @@ export default function App() {
             updates={updates}
             onBack={() => setView(fallbackModule ?? "notes")}
             onClose={handleClose}
+            onQuit={handleQuit}
+            shortcut={panel.settings?.shortcut}
             onApplySettings={panel.applySettings}
             onApplyHeight={panel.applyHeight}
             onApplyThickness={panel.applyThickness}

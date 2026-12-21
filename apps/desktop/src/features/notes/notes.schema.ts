@@ -6,6 +6,7 @@ export const NOTES_SCHEMA_VERSION = 1;
 export const taskSchema = z.object({
   id: z.string().min(1),
   title: z.string().min(1),
+  heading: z.string().max(200).nullable().optional(),
   done: z.boolean(),
   createdAt: z.number().finite().nonnegative(),
   markerId: z.string().min(1).nullable().optional(),

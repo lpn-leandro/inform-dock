@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { StorageDiagnostics } from "../../shared/storage/snapshot.repository";
-import { ChevronLeftIcon, ChevronRightIcon } from "../../shared/ui/icons";
+import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../../shared/ui/icons";
+import { PanelFooter } from "../../shared/ui/PanelFooter";
 import { IconButton } from "../../shared/ui/primitives/IconButton";
 import type { Marker } from "../markers/markers.types";
 import type { ModuleId } from "../modules/modules.types";
@@ -29,8 +30,10 @@ type SettingsScreenProps = {
   initialTab: SettingsTab;
   markers: Marker[];
   updates: UpdatesController;
+  shortcut?: ShortcutChoice;
   onBack: () => void;
   onClose: () => void;
+  onQuit?: () => void;
   onApplySettings: (side: Side, monitor: Settings["monitor"]) => void;
   onApplyHeight: (height: number | null) => void;
   onApplyThickness: (thickness: number | null) => void;
@@ -53,8 +56,8 @@ type SettingsScreenProps = {
 };
 
 /**
- * Casca dos Ajustes: cabeçalho, abas e composição das seções. Cada seção cuida
- * do próprio estado e recebe apenas as props de que precisa.
+ * Casca dos Ajustes: cabeçalho, abas e composição das seções agrupadas em
+ * cartões expansíveis (alinhado ao design do Stitch).
  */
 export function SettingsScreen({
   active = true,
@@ -68,8 +71,10 @@ export function SettingsScreen({
   initialTab,
   markers,
   updates,
+  shortcut,
   onBack,
   onClose,
+  onQuit,
   onApplySettings,
   onApplyHeight,
   onApplyThickness,
@@ -109,95 +114,142 @@ export function SettingsScreen({
 
   return (
     <>
-      <header className="topbar">
-        <div className="brand">
-          <IconButton label="Voltar" className="back" onClick={onBack}>
-            <ChevronLeftIcon />
-          </IconButton>
-          <div>
-            <h1>Ajustes</h1>
-            <p>{settingsTabSubtitle(settingsTab)}</p>
+      <div className="shell-header">
+        <header className="topbar">
+          <div className="brand">
+            <IconButton label="Voltar" className="back" onClick={onBack}>
+              <ChevronLeftIcon />
+            </IconButton>
+            <div>
+              <h1>Ajustes</h1>
+              <p>{settingsTabSubtitle(settingsTab)}</p>
+            </div>
           </div>
-        </div>
-        <div className="topbar-actions">
-          <IconButton
-            label="Recolher (Esc)"
-            className="collapse"
-            title="Recolher (Esc)"
-            onClick={onClose}
-          >
-            <ChevronRightIcon />
-          </IconButton>
-        </div>
-      </header>
+          <div className="topbar-actions">
+            <IconButton
+              label="Recolher (Esc)"
+              className="collapse"
+              title="Recolher (Esc)"
+              onClick={onClose}
+            >
+              <ChevronRightIcon />
+            </IconButton>
+          </div>
+        </header>
 
-      <nav className="tabs settings-tabs" aria-label="Seções de ajustes">
-        {SETTINGS_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            className="tab"
-            type="button"
-            data-active={settingsTab === tab.id}
-            aria-current={settingsTab === tab.id ? "page" : undefined}
-            onClick={() => setSettingsTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </nav>
+        <nav className="tabs settings-tabs" aria-label="Seções de ajustes">
+          {SETTINGS_TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className="tab"
+              type="button"
+              data-active={settingsTab === tab.id}
+              aria-current={settingsTab === tab.id ? "page" : undefined}
+              onClick={() => setSettingsTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+      </div>
 
       <div className="settings" data-tab={settingsTab}>
         <div className="settings-group" data-group="general">
-          <PlacementSettings
-            settings={settings}
-            side={side}
-            horizontal={horizontal}
-            customHeight={customHeight}
-            customWidth={customWidth}
-            customThickness={customThickness}
-            onApplySettings={onApplySettings}
-            onApplyHeight={onApplyHeight}
-            onApplyWidth={onApplyWidth}
-            onApplyThickness={onApplyThickness}
-          />
-          <ThemeSettings theme={theme} onApplyTheme={onApplyTheme} />
+          <details className="settings-card" open>
+            <summary className="settings-card-head">
+              <span>Posição e monitor</span>
+              <ChevronDownIcon className="settings-chevron" />
+            </summary>
+            <div className="settings-card-body">
+              <PlacementSettings
+                settings={settings}
+                side={side}
+                horizontal={horizontal}
+                customHeight={customHeight}
+                customWidth={customWidth}
+                customThickness={customThickness}
+                onApplySettings={onApplySettings}
+                onApplyHeight={onApplyHeight}
+                onApplyWidth={onApplyWidth}
+                onApplyThickness={onApplyThickness}
+              />
+            </div>
+          </details>
+
+          <details className="settings-card" open>
+            <summary className="settings-card-head">
+              <span>Aparência e tema</span>
+              <ChevronDownIcon className="settings-chevron" />
+            </summary>
+            <div className="settings-card-body">
+              <ThemeSettings theme={theme} onApplyTheme={onApplyTheme} />
+              <AppearanceSettings
+                opacity={settings?.opacity ?? 0.94}
+                onApplyOpacity={onApplyOpacity}
+              />
+            </div>
+          </details>
+
+          <details className="settings-card" open>
+            <summary className="settings-card-head">
+              <span>Sistema e atualizações</span>
+              <ChevronDownIcon className="settings-chevron" />
+            </summary>
+            <div className="settings-card-body">
+              <SystemSettings
+                settings={settings}
+                onToggleAutostart={onToggleAutostart}
+                onApplyShortcut={onApplyShortcut}
+              />
+              <UpdateSettings
+                settings={settings}
+                updates={updates}
+                onApplyUpdateRepo={onApplyUpdateRepo}
+              />
+            </div>
+          </details>
+
+          <details className="settings-card" open>
+            <summary className="settings-card-head">
+              <span>Dados e recuperação</span>
+              <ChevronDownIcon className="settings-chevron" />
+            </summary>
+            <div className="settings-card-body">
+              <DataSettings
+                onExportData={onExportData}
+                onImportData={onImportData}
+                onRestoreData={onRestoreData}
+                onLoadDiagnostics={onLoadDiagnostics}
+                onOpenDataFolder={onOpenDataFolder}
+                onConfirmAction={onConfirmAction}
+              />
+            </div>
+          </details>
         </div>
 
         <div className="settings-group" data-group="notes">
-          <MarkerSettings
-            markers={markers}
-            onAddMarker={onAddMarker}
-            onUpdateMarker={onUpdateMarker}
-            onRemoveMarker={onRemoveMarker}
-          />
+          <div className="settings-card settings-card-static">
+            <div className="settings-card-body">
+              <MarkerSettings
+                markers={markers}
+                onAddMarker={onAddMarker}
+                onUpdateMarker={onUpdateMarker}
+                onRemoveMarker={onRemoveMarker}
+              />
+            </div>
+          </div>
         </div>
 
-        <div className="settings-group" data-group="general">
-          <AppearanceSettings opacity={settings?.opacity ?? 0.94} onApplyOpacity={onApplyOpacity} />
-          <SystemSettings
-            settings={settings}
-            onToggleAutostart={onToggleAutostart}
-            onApplyShortcut={onApplyShortcut}
-          />
-          <UpdateSettings
-            settings={settings}
-            updates={updates}
-            onApplyUpdateRepo={onApplyUpdateRepo}
-          />
-          <DataSettings
-            onExportData={onExportData}
-            onImportData={onImportData}
-            onRestoreData={onRestoreData}
-            onLoadDiagnostics={onLoadDiagnostics}
-            onOpenDataFolder={onOpenDataFolder}
-            onConfirmAction={onConfirmAction}
-          />
-        </div>
-
-        <div className="settings-group" data-group="modules">
-          <ModuleSettings modules={settings?.modules} onApplyModule={onApplyModule} />
+        <div className="settings-group" data-group="modules" id="modulos">
+          <div className="settings-card settings-card-static">
+            <div className="settings-card-body">
+              <ModuleSettings modules={settings?.modules} onApplyModule={onApplyModule} />
+            </div>
+          </div>
         </div>
       </div>
+
+      <PanelFooter shortcut={shortcut ?? settings?.shortcut} onQuit={onQuit} />
     </>
   );
 }

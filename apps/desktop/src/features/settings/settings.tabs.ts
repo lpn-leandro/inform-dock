@@ -7,7 +7,7 @@ type SettingsTabDefinition = {
 };
 
 export const SETTINGS_TABS: SettingsTabDefinition[] = [
-  { id: "general", label: "Geral", subtitle: "Posição e monitor" },
+  { id: "general", label: "Geral", subtitle: "Posição, tema e sistema" },
   { id: "notes", label: "Notas", subtitle: "Marcadores das notas" },
   { id: "modules", label: "Módulos", subtitle: "Ativar e desativar módulos" },
 ];

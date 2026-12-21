@@ -17,22 +17,33 @@ export function ModuleSettings({ modules, onApplyModule }: ModuleSettingsProps) 
         salvos e voltam ao reativar.
       </p>
 
-      {MODULE_DEFINITIONS.map((module) => {
-        const enabled = modules?.[module.id] ?? true;
-        return (
-          <SwitchRow
-            key={module.id}
-            label={module.name}
-            hint={module.description}
-            checked={enabled}
-            onToggle={(checked) => onApplyModule(module.id, checked)}
-          />
-        );
-      })}
+      <div className="module-list">
+        {MODULE_DEFINITIONS.map((module, index) => {
+          const enabled = modules?.[module.id] ?? true;
+          return (
+            <div
+              key={module.id}
+              className="module-row"
+              data-index={String(index + 1).padStart(2, "0")}
+            >
+              <SwitchRow
+                label={module.name}
+                hint={module.description}
+                checked={enabled}
+                onToggle={(checked) => onApplyModule(module.id, checked)}
+              />
+            </div>
+          );
+        })}
+      </div>
 
       <h2>Próximos módulos</h2>
-      {PLANNED_MODULES.map((module) => (
-        <div key={module.id} className="module-planned">
+      {PLANNED_MODULES.map((module, index) => (
+        <div
+          key={module.id}
+          className="module-planned"
+          data-index={String(MODULE_DEFINITIONS.length + index + 1).padStart(2, "0")}
+        >
           <span className="monitor-main">
             <span className="monitor-label">
               {module.name}

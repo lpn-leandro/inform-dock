@@ -1,13 +1,41 @@
 :root {
   --display: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --mono: "DM Mono", "Cascadia Mono", "Consolas", ui-monospace, monospace;
-  --accent: #f2f2f0;
-  --ink: #f2f2f0;
-  --muted: rgba(242, 242, 240, 0.48);
-  --line: rgba(242, 242, 240, 0.16);
-  --line-strong: rgba(242, 242, 240, 0.34);
-  --panel-rgb: 10, 10, 11;
+
+  /* Charcoal high-contrast surfaces (aligned with Stitch DESIGN.md) */
+  --surface-lowest: #0e0e0e;
+  --surface: #141313;
+  --surface-low: #1c1b1c;
+  --surface-mid: #201f20;
+  --surface-high: #2a2a2a;
+  --surface-highest: #353435;
+  --panel-rgb: 20, 19, 20;
   --panel-alpha: 0.94;
+
+  /* Foreground & borders */
+  --primary: #ffffff;
+  --on-primary: #141313;
+  --primary-hover: #e2e2e5;
+  --accent: #ffffff;
+  --ink: #e5e2e1;
+  --muted: #c5c6ca;
+  --outline: #8f9194;
+  --line: #45474a;
+  --line-strong: #6d7074;
+
+  /* Semantic accents */
+  --accent-blue: #60a5fa;
+  --accent-amber: #f59e0b;
+  --accent-green: #22c55e;
+  --error: #ffb4ab;
+  --error-container: #93000a;
+  --on-error-container: #ffdad6;
+
+  /* Motion */
+  --ease-state: ease-out;
+  --dur-state: 120ms;
+  --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
+
   font-family: var(--mono);
   font-synthesis: none;
   text-rendering: optimizeLegibility;

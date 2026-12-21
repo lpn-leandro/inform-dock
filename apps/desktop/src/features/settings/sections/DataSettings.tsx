@@ -128,11 +128,21 @@ export function DataSettings({
   return (
     <>
       <h2>Dados</h2>
-      <div className="segmented">
-        <button type="button" disabled={dataBusy} onClick={handleExportData}>
+      <div className="data-grid">
+        <button
+          type="button"
+          className="ghost-button data-btn"
+          disabled={dataBusy}
+          onClick={handleExportData}
+        >
           Exportar backup
         </button>
-        <button type="button" disabled={dataBusy} onClick={handleImportData}>
+        <button
+          type="button"
+          className="ghost-button data-btn"
+          disabled={dataBusy}
+          onClick={handleImportData}
+        >
           Importar backup
         </button>
       </div>
@@ -145,18 +155,22 @@ export function DataSettings({
       <div className="data-actions">
         <button
           type="button"
-          className="ghost-button"
+          className="ghost-button data-btn-subtle"
           disabled={diagnosticsBusy}
           onClick={handleDiagnostics}
         >
           {diagnosticsBusy ? "Diagnosticando..." : "Diagnosticar dados"}
         </button>
-        <button type="button" className="ghost-button" onClick={handleOpenDataFolder}>
+        <button
+          type="button"
+          className="ghost-button data-btn-subtle"
+          onClick={handleOpenDataFolder}
+        >
           Abrir pasta de dados
         </button>
         <button
           type="button"
-          className="ghost-button"
+          className="ghost-button data-btn-danger"
           disabled={dataBusy}
           onClick={handleRestoreData}
         >

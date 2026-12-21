@@ -12,9 +12,10 @@ use tracing::warn;
 use crate::error::{AppError, AppResult};
 
 /// Versão atual do schema. Cada item de `MIGRATIONS` corresponde a uma versão.
-const SCHEMA_VERSION: i64 = 1;
+const SCHEMA_VERSION: i64 = 2;
 
-const MIGRATIONS: &[&str] = &["
+const MIGRATIONS: &[&str] = &[
+    "
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
@@ -32,7 +33,11 @@ CREATE TABLE IF NOT EXISTS markers (
     name TEXT NOT NULL,
     color TEXT NOT NULL
 );
-"];
+",
+    "
+ALTER TABLE notes ADD COLUMN heading TEXT;
+",
+];
 
 const BACKUP_VERSION: u32 = 1;
 
@@ -46,6 +51,7 @@ const MAX_IMPORT_BYTES: u64 = 16 * 1024 * 1024;
 const MAX_IMPORT_NOTES: usize = 10_000;
 const MAX_IMPORT_MARKERS: usize = 1_000;
 const MAX_NOTE_TITLE_CHARS: usize = 10_000;
+const MAX_NOTE_HEADING_CHARS: usize = 200;
 const MAX_ID_CHARS: usize = 256;
 /// Quantidade de backups automáticos mantidos na pasta de dados.
 const MAX_BACKUPS: usize = 10;
@@ -64,6 +70,8 @@ fn lock_db() -> MutexGuard<'static, ()> {
 pub struct StoredNote {
     pub id: String,
     pub title: String,
+    #[serde(default)]
+    pub heading: Option<String>,
     pub done: bool,
     pub created_at: i64,
     #[serde(default)]
@@ -368,17 +376,18 @@ fn load_inner(app: &AppHandle) -> AppResult<LoadedSnapshot> {
         .unwrap_or(false);
 
     let mut note_stmt = connection.prepare(
-        "SELECT id, title, done, created_at, marker_id, archived FROM notes ORDER BY created_at DESC",
+        "SELECT id, title, heading, done, created_at, marker_id, archived FROM notes ORDER BY created_at DESC",
     )?;
     let notes = note_stmt
         .query_map([], |row| {
             Ok(StoredNote {
                 id: row.get(0)?,
                 title: row.get(1)?,
-                done: row.get::<_, i64>(2)? != 0,
-                created_at: row.get(3)?,
-                marker_id: row.get(4)?,
-                archived: row.get::<_, i64>(5)? != 0,
+                heading: row.get(2)?,
+                done: row.get::<_, i64>(3)? != 0,
+                created_at: row.get(4)?,
+                marker_id: row.get(5)?,
+                archived: row.get::<_, i64>(6)? != 0,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -434,12 +443,13 @@ fn write_snapshot_with_claims(
 
     {
         let mut note_stmt = transaction.prepare(
-            "INSERT INTO notes (id, title, done, created_at, marker_id, archived) VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
+            "INSERT INTO notes (id, title, heading, done, created_at, marker_id, archived) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
         )?;
         for note in &snapshot.notes {
             note_stmt.execute(params![
                 note.id,
                 note.title,
+                note.heading,
                 note.done as i64,
                 note.created_at,
                 note.marker_id,
@@ -605,6 +615,19 @@ fn sanitize_backup(backup: BackupSnapshot) -> AppResult<SanitizedBackup> {
             .is_some_and(|marker| !marker_ids.contains(marker))
         {
             note.marker_id = None;
+        }
+        note.heading = note
+            .heading
+            .map(|heading| heading.trim().to_string())
+            .filter(|heading| !heading.is_empty());
+        if note
+            .heading
+            .as_ref()
+            .is_some_and(|heading| heading.chars().count() > MAX_NOTE_HEADING_CHARS)
+        {
+            return Err(AppError::Storage(format!(
+                "backup contém nota com título longo demais: {id}"
+            )));
         }
         note.id = id;
         note.title = title;
@@ -909,6 +932,7 @@ mod tests {
                 notes: vec![StoredNote {
                     id: "1".into(),
                     title: "a".into(),
+                    heading: Some("Cabeçalho".into()),
                     done: false,
                     created_at: 1,
                     marker_id: None,
@@ -925,6 +949,7 @@ mod tests {
                 notes: vec![StoredNote {
                     id: "2".into(),
                     title: "b".into(),
+                    heading: None,
                     done: true,
                     created_at: 2,
                     marker_id: None,
@@ -952,6 +977,7 @@ mod tests {
             notes: vec![StoredNote {
                 id: "n1".into(),
                 title: " nota ".into(),
+                heading: Some("  Título  ".into()),
                 done: false,
                 created_at: 1,
                 marker_id: Some("missing".into()),
@@ -962,6 +988,7 @@ mod tests {
         };
         let snapshot = sanitize_backup(backup).expect("sanitize");
         assert_eq!(snapshot.snapshot.notes[0].title, "nota");
+        assert_eq!(snapshot.snapshot.notes[0].heading.as_deref(), Some("Título"));
         assert_eq!(snapshot.snapshot.notes[0].marker_id, None);
 
         let duplicate = BackupSnapshot {
@@ -970,6 +997,7 @@ mod tests {
                 StoredNote {
                     id: "n1".into(),
                     title: "a".into(),
+                    heading: None,
                     done: false,
                     created_at: 1,
                     marker_id: None,
@@ -978,6 +1006,7 @@ mod tests {
                 StoredNote {
                     id: "n1".into(),
                     title: "b".into(),
+                    heading: None,
                     done: false,
                     created_at: 2,
                     marker_id: None,
