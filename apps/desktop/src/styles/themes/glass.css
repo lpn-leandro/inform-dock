@@ -61,11 +61,28 @@
   border-radius: 9999px;
 }
 
-.shell[data-theme="glass"] .handle:hover {
+.shell[data-theme="glass"] .handle:hover,
+.shell[data-theme="glass"][data-handle-hover="true"] .handle {
   width: 8px;
   height: 128px;
   background: var(--primary);
   border-color: var(--primary);
+  opacity: 1;
+  animation: none;
+  transform: translateY(-50%);
+}
+
+.shell[data-theme="glass"][data-side="top"] .handle:hover,
+.shell[data-theme="glass"][data-side="bottom"] .handle:hover,
+.shell[data-theme="glass"][data-side="top"][data-handle-hover="true"] .handle,
+.shell[data-theme="glass"][data-side="bottom"][data-handle-hover="true"] .handle {
+  width: 128px;
+  height: 8px;
+  background: var(--primary);
+  border-color: var(--primary);
+  opacity: 1;
+  animation: none;
+  transform: translateX(-50%);
 }
 
 .shell[data-theme="glass"][data-side="left"] .handle {

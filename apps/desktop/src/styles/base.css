@@ -57,14 +57,31 @@ button {
   transition:
     width var(--dur-state) var(--ease-state),
     height var(--dur-state) var(--ease-state),
-    background var(--dur-state) var(--ease-state);
+    background var(--dur-state) var(--ease-state),
+    opacity var(--dur-state) var(--ease-state);
   animation: breathe-y 3.8s ease-in-out infinite;
 }
 
-.handle:hover {
+.handle:hover,
+.shell[data-handle-hover="true"] .handle {
   width: 8px;
   height: 128px;
   background: var(--primary);
+  opacity: 1;
+  animation: none;
+  transform: translateY(-50%);
+}
+
+.shell[data-side="top"][data-handle-hover="true"] .handle,
+.shell[data-side="bottom"][data-handle-hover="true"] .handle,
+.shell[data-side="top"] .handle:hover,
+.shell[data-side="bottom"] .handle:hover {
+  width: 128px;
+  height: 8px;
+  background: var(--primary);
+  opacity: 1;
+  animation: none;
+  transform: translateX(-50%);
 }
 
 .shell[data-open="true"] .handle {

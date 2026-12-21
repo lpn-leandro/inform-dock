@@ -103,7 +103,13 @@ export default function App() {
   }, [openSettings]);
 
   return (
-    <div className="shell" data-open={panel.open} data-side={panel.side} data-theme={panel.theme}>
+    <div
+      className="shell"
+      data-open={panel.open}
+      data-side={panel.side}
+      data-theme={panel.theme}
+      data-handle-hover={panel.handleHovered}
+    >
       <div className="handle" aria-hidden="true" />
 
       <section className="panel" aria-hidden={!panel.open} inert={!panel.open}>

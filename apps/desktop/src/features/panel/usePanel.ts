@@ -44,6 +44,7 @@ type MoveDrag = {
 export function usePanel() {
   const [open, setOpen] = useState(false);
   const [side, setSide] = useState<Side>("right");
+  const [handleHovered, setHandleHovered] = useState(false);
   const [settings, setSettings] = useState<Settings | null>(null);
   const sizeDrag = useRef<SizeDrag | null>(null);
   const moveDrag = useRef<MoveDrag | null>(null);
@@ -62,6 +63,7 @@ export function usePanel() {
     const apply = (state: PanelState) => {
       setOpen(state.open);
       setSide(state.side);
+      if (state.open) setHandleHovered(false);
     };
 
     settingsApi
@@ -69,20 +71,31 @@ export function usePanel() {
       .then(apply)
       .catch((error: unknown) => logger.warn("Estado do painel indisponível.", error));
 
-    let stop: (() => void) | undefined;
+    let stopState: (() => void) | undefined;
+    let stopHover: (() => void) | undefined;
     let cancelled = false;
     listen<PanelState>("panel:state", (event) => {
       if (!cancelled) apply(event.payload);
     })
       .then((unlisten) => {
         if (cancelled) unlisten();
-        else stop = unlisten;
+        else stopState = unlisten;
       })
       .catch((error: unknown) => logger.warn("Falha ao ouvir o estado do painel.", error));
 
+    listen<boolean>("panel:handle-hover", (event) => {
+      if (!cancelled) setHandleHovered(Boolean(event.payload));
+    })
+      .then((unlisten) => {
+        if (cancelled) unlisten();
+        else stopHover = unlisten;
+      })
+      .catch((error: unknown) => logger.warn("Falha ao ouvir o hover da alça.", error));
+
     return () => {
       cancelled = true;
-      stop?.();
+      stopState?.();
+      stopHover?.();
     };
   }, []);
 
@@ -414,6 +427,7 @@ export function usePanel() {
   return {
     open,
     side,
+    handleHovered,
     settings,
     theme,
     horizontal,
