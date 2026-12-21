@@ -75,7 +75,8 @@ pub fn set_panel_height(
     {
         let mut config = panel.lock_config();
         config.height = match height {
-            Some(pixels) => PanelHeight::Pixels(pixels.max(MIN_HEIGHT)),
+            Some(pixels) if pixels.is_finite() => PanelHeight::Pixels(pixels.max(MIN_HEIGHT)),
+            Some(_) => return,
             None => PanelHeight::Named("full".into()),
         };
         if let Some(value) = align {
@@ -104,7 +105,11 @@ pub fn set_panel_thickness(
 ) {
     {
         let mut config = panel.lock_config();
-        config.thickness = thickness.map(|pixels| pixels.max(MIN_THICKNESS));
+        config.thickness = match thickness {
+            Some(pixels) if pixels.is_finite() => Some(pixels.max(MIN_THICKNESS)),
+            Some(_) => return,
+            None => None,
+        };
         if persist {
             persist_config(&app, &config);
         }
@@ -130,10 +135,14 @@ pub fn set_panel_span(
     {
         let mut config = panel.lock_config();
         config.width = match width {
-            Some(pixels) => PanelHeight::Pixels(pixels.max(MIN_WIDTH)),
+            Some(pixels) if pixels.is_finite() => PanelHeight::Pixels(pixels.max(MIN_WIDTH)),
+            Some(_) => return,
             None => PanelHeight::Named("full".into()),
         };
         if let Some(value) = offset {
+            if !value.is_finite() {
+                return;
+            }
             config.offset = value.max(0.0);
         }
         if persist {
@@ -151,6 +160,9 @@ pub fn set_panel_span(
 /// `persist: false` aplica só na hora (durante o arraste do slider) e não grava o arquivo.
 #[tauri::command]
 pub fn set_panel_opacity(app: AppHandle, panel: State<'_, Panel>, opacity: f64, persist: bool) {
+    if !opacity.is_finite() {
+        return;
+    }
     let mut config = panel.lock_config();
     config.opacity = opacity.clamp(MIN_OPACITY, 1.0);
     if persist {
@@ -174,6 +186,9 @@ pub fn set_shortcut(
     shortcut: ShortcutChoice,
 ) -> AppResult<()> {
     let previous = panel.config().shortcut;
+    if previous == shortcut {
+        return Ok(());
+    }
     let manager = app.global_shortcut();
 
     if let Some(old) = previous.to_shortcut() {
@@ -182,8 +197,10 @@ pub fn set_shortcut(
     if let Some(next) = shortcut.to_shortcut()
         && let Err(err) = manager.register(next)
     {
-        if let Some(old) = previous.to_shortcut() {
-            let _ = manager.register(old);
+        if let Some(old) = previous.to_shortcut()
+            && let Err(rollback_err) = manager.register(old)
+        {
+            tracing::warn!(error = %rollback_err, "falha ao restaurar o atalho anterior");
         }
         return Err(AppError::Message(format!(
             "Não foi possível registrar o atalho: {err}"

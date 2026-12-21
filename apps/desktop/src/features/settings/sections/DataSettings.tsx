@@ -212,7 +212,8 @@ export function DataSettings({
       )}
 
       <p className="note">
-        As mudanças são aplicadas na hora e salvas no <code>config.json</code>.
+        Notas e marcadores são salvos no banco SQLite local; preferências do painel ficam no{" "}
+        <code>config.json</code>.
       </p>
     </>
   );

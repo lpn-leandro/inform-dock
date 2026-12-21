@@ -81,9 +81,14 @@ pub fn build_settings(app: &AppHandle, panel: &Panel) -> Settings {
             .position(|screen| screen.x == active.x && screen.y == active.y)
     });
     let (area, scale) = layout(app, &config.monitor);
-    let available_height = ((area.bottom - area.top) as f64 / scale).round();
-    let available_width = ((area.right - area.left) as f64 / scale).round();
-    let (_, _, w, h, _) = geometry(area, scale, &config);
+    let safe_scale = if scale.is_finite() && scale > 0.0 {
+        scale
+    } else {
+        1.0
+    };
+    let available_height = ((area.bottom - area.top) as f64 / safe_scale).round();
+    let available_width = ((area.right - area.left) as f64 / safe_scale).round();
+    let (_, _, w, h, _) = geometry(area, safe_scale, &config);
 
     Settings {
         side: config.side,
@@ -93,13 +98,13 @@ pub fn build_settings(app: &AppHandle, panel: &Panel) -> Settings {
         height: config.height,
         align: config.align,
         available_height,
-        thickness: (h as f64 / scale).round(),
+        thickness: (h as f64 / safe_scale).round(),
         custom_thickness: config.thickness,
         width: config.width,
         offset: config.offset,
         available_width,
-        length: (w as f64 / scale).round(),
-        scale,
+        length: (w as f64 / safe_scale).round(),
+        scale: safe_scale,
         autostart: app.autolaunch().is_enabled().unwrap_or(false),
         opacity: config.opacity,
         theme: config.theme,

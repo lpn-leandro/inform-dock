@@ -18,6 +18,7 @@ import { SETTINGS_TABS, settingsTabSubtitle } from "./settings.tabs";
 import type { Settings, SettingsTab, ShortcutChoice, Side, Theme } from "./settings.types";
 
 type SettingsScreenProps = {
+  active?: boolean;
   settings: Settings | null;
   side: Side;
   horizontal: boolean;
@@ -56,6 +57,7 @@ type SettingsScreenProps = {
  * do próprio estado e recebe apenas as props de que precisa.
  */
 export function SettingsScreen({
+  active = true,
   settings,
   side,
   horizontal,
@@ -95,6 +97,7 @@ export function SettingsScreen({
   }, [initialTab]);
 
   useEffect(() => {
+    if (!active) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
@@ -102,7 +105,7 @@ export function SettingsScreen({
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onBack]);
+  }, [active, onBack]);
 
   return (
     <>
@@ -143,7 +146,7 @@ export function SettingsScreen({
         ))}
       </nav>
 
-      <div className="settings" data-tab={settingsTab} key={settingsTab}>
+      <div className="settings" data-tab={settingsTab}>
         <div className="settings-group" data-group="general">
           <PlacementSettings
             settings={settings}

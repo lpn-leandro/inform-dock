@@ -308,7 +308,12 @@ export function NotesScreen({
             type="button"
             className="chip"
             data-active={filter === item.id}
-            onClick={() => setFilter(item.id)}
+            onClick={() => {
+              if (item.id === filter) return;
+              setFilter(item.id);
+              setSelected(new Set());
+              setConfirmBulkDelete(false);
+            }}
           >
             {item.label}
           </button>
@@ -322,7 +327,7 @@ export function NotesScreen({
           title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
           aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
           aria-expanded={filtersOpen}
-          aria-controls="task-filters"
+          aria-controls={filtersOpen ? "task-filters" : undefined}
           data-open={filtersOpen}
           data-dirty={markerFilter !== "all" || sort !== "open-first"}
           onClick={() => setFiltersOpen((current) => !current)}
@@ -337,7 +342,12 @@ export function NotesScreen({
           markers={markers}
           activeMarkerFilter={activeMarkerFilter}
           sort={sort}
-          onMarkerFilterChange={setMarkerFilter}
+          onMarkerFilterChange={(next) => {
+            if (next === markerFilter) return;
+            setMarkerFilter(next);
+            setSelected(new Set());
+            setConfirmBulkDelete(false);
+          }}
           onSortChange={setSort}
         />
       )}

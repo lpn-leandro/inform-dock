@@ -16,7 +16,7 @@ O formato segue [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
 - Migrações versionadas do SQLite (`PRAGMA user_version`) com backup automático antes de
   evoluir o schema.
 - Exportação e importação de backup JSON em **Ajustes → Geral → Dados**.
-- Backup automático `info-desk.pre-import-*` antes de importar, exportação atômica e
+- Backup automático `informdock.pre-import-*` antes de importar, exportação atômica e
   limites de 16 MiB / 10.000 notas / 1.000 marcadores.
 - Retenção dos 10 backups SQLite e dos 14 arquivos de log mais recentes.
 - Recuperação visível: diagnóstico de integridade, abertura da pasta de dados e

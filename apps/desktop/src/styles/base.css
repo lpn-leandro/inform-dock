@@ -57,6 +57,11 @@ button {
   animation: breathe-y 3.8s ease-in-out infinite;
 }
 
+.shell[data-open="true"] .handle {
+  opacity: 0;
+  animation: none;
+}
+
 @keyframes breathe-y {
   0%,
   100% {
@@ -112,7 +117,7 @@ button {
   transform: translateX(0);
 }
 
-.shell[data-side="left"] .icon-button svg {
+.shell[data-side="left"] .icon-button.collapse svg {
   transform: scaleX(-1);
 }
 
@@ -586,7 +591,7 @@ button {
 }
 
 .giveaway-store-filter option {
-  background: var(--panel, #111);
+  background: #111;
   color: var(--ink);
   text-transform: none;
 }
@@ -1067,7 +1072,8 @@ button {
     color 0.14s ease;
 }
 
-.task:hover .remove {
+.task:hover .remove,
+.task:focus-within .remove {
   opacity: 1;
 }
 
@@ -1457,6 +1463,11 @@ kbd {
   cursor: pointer;
 }
 
+.setting-select select option {
+  background: #111;
+  color: var(--ink);
+}
+
 .marker-color {
   width: 27px;
   height: 27px;
@@ -1801,6 +1812,7 @@ kbd {
   display: flex;
   flex-direction: column;
   width: 100%;
+  max-width: 360px;
   max-height: 100%;
   padding: 14px;
   border: 1px solid var(--line-strong);
@@ -2310,6 +2322,16 @@ kbd {
   margin: 10px 16px 14px;
 }
 
+.shell[data-side="top"] .storage-warning,
+.shell[data-side="bottom"] .storage-warning,
+.shell[data-side="top"] .giveaway-note,
+.shell[data-side="bottom"] .giveaway-note {
+  width: calc(100% - 36px);
+  max-width: 1080px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 @media (max-width: 380px) {
   .topbar,
   .tabs,
@@ -2322,8 +2344,7 @@ kbd {
     margin-right: auto;
   }
 
-  .settings,
-  .notes {
+  .settings {
     padding-left: 12px;
     padding-right: 12px;
   }
@@ -2364,11 +2385,11 @@ kbd {
   }
 
   .focus-dial {
-    width: min(140px, 38vh);
+    width: min(140px, 42vh);
   }
 
   .focus-clock {
-    font-size: clamp(26px, 9vh, 38px);
+    font-size: clamp(20px, 9vh, 38px);
   }
 
   .focus-phase {
@@ -2525,11 +2546,28 @@ kbd {
 
 .focus-actions .ghost-button {
   padding: 8px 13px;
+  border: 1px solid var(--line);
+  background: rgba(242, 242, 240, 0.04);
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease,
+    color 0.14s ease;
+}
+
+.focus-actions .ghost-button:hover {
+  border-color: var(--line-strong);
+  background: rgba(242, 242, 240, 0.08);
+  color: var(--ink);
 }
 
 .focus-primary {
   border-color: var(--line-strong);
+  background: rgba(242, 242, 240, 0.08);
   color: var(--ink);
+}
+
+.focus-primary:hover {
+  background: rgba(242, 242, 240, 0.14);
 }
 
 .focus-count {

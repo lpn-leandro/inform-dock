@@ -6,11 +6,11 @@ export const giveawaySchema = z.object({
   title: z.string(),
   store: z.enum(["steam", "epic", "gog", "ubisoft", "itch", "other"]),
   kind: z.enum(["game", "dlc", "early_access", "other"]),
-  url: z.url(),
+  url: z.url({ protocol: /^https?$/ }),
   ends_at: z.string().nullable(),
   worth: z.string().nullable(),
   description: z.string().nullable(),
-  image: z.url().nullable(),
+  image: z.url({ protocol: /^https?$/ }).nullable(),
 });
 
 export const giveawaysPayloadSchema = z.object({

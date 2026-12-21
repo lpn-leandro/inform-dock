@@ -22,6 +22,7 @@ export function ModuleDisabledScreen({
     <>
       <header className="topbar">
         <div className="brand">
+          <span className="brand-dot" aria-hidden="true" />
           <div>
             <h1>Módulos</h1>
             <p>Nenhum módulo ativo</p>
@@ -32,6 +33,7 @@ export function ModuleDisabledScreen({
             className="icon-button"
             type="button"
             title="Ajustes"
+            aria-label="Ajustes"
             onClick={() => onOpenSettings("modules")}
           >
             <GearIcon />
@@ -40,6 +42,7 @@ export function ModuleDisabledScreen({
             className="icon-button collapse"
             type="button"
             title="Recolher (Esc)"
+            aria-label="Recolher (Esc)"
             onClick={onClose}
           >
             <ChevronRightIcon />

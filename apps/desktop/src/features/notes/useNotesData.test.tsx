@@ -168,6 +168,11 @@ describe("useNotesData", () => {
 
     expect(result.current.storageDegraded).toBe(true);
     expect(result.current.storageError).toContain("banco de dados");
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 350));
+    });
+    expect(saveMock).not.toHaveBeenCalled();
   });
 
   it("restaura um backup e expõe diagnóstico e pasta de dados", async () => {

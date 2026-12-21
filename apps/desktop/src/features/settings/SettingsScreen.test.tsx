@@ -40,6 +40,7 @@ function renderScreen(overrides: Partial<React.ComponentProps<typeof SettingsScr
     checkForUpdates: vi.fn(),
     install: vi.fn(),
     rebuild: vi.fn(),
+    reset: vi.fn(),
   };
   const handlers = {
     onBack: vi.fn(),

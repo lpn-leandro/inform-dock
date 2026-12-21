@@ -152,7 +152,7 @@
 
 .shell[data-theme="glass"][data-side="top"] .progress,
 .shell[data-theme="glass"][data-side="bottom"] .progress {
-  width: 100%;
+  width: calc(100% - 32px);
   max-width: 1080px;
   margin: 0 auto;
 }
@@ -703,6 +703,10 @@
 .shell[data-theme="glass"]
   .settings[data-tab="notes"]
   .settings-group[data-group="notes"]
+  h2:first-child,
+.shell[data-theme="glass"]
+  .settings[data-tab="modules"]
+  .settings-group[data-group="modules"]
   h2:first-child {
   margin-top: 6px;
   padding-top: 0;

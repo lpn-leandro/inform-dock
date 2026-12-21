@@ -189,6 +189,7 @@ export function MarkerSettings({
               }
             }}
             placeholder="Nome do marcador"
+            aria-label="Nome do marcador"
             maxLength={40}
             spellCheck={false}
           />

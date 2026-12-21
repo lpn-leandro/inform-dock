@@ -101,7 +101,13 @@ test.beforeEach(async ({ page }) => {
               state.settings.custom_thickness = (args?.thickness as number | null) ?? null;
               return null;
             case "check_update":
-              return { available: false, version: null, notes: null };
+              return {
+                mode: "release",
+                current_version: "0.1.0",
+                available: null,
+                message: "Você já está na versão mais recente.",
+                repo: "",
+              };
             case "plugin:event|listen":
               return 1;
             case "plugin:event|unlisten":
@@ -141,7 +147,7 @@ test("personaliza a largura do painel em Ajustes", async ({ page }) => {
   await page.getByRole("button", { name: "Ajustes" }).click();
   await expect(page.getByText("Largura do painel")).toBeVisible();
 
-  const section = page.locator("section", { hasText: "Largura do painel" });
-  await section.getByRole("button", { name: "Personalizada" }).first().click();
+  const widthGroup = page.getByRole("group", { name: "Largura do painel" });
+  await widthGroup.getByRole("button", { name: "Personalizada" }).click();
   await expect(page.getByText(/de largura/)).toBeVisible();
 });

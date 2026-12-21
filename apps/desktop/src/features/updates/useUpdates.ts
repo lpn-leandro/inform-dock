@@ -12,6 +12,7 @@ export type UpdatesController = {
   checkForUpdates: () => void;
   install: () => void;
   rebuild: () => void;
+  reset: () => void;
 };
 
 function errorMessage(error: unknown): string {
@@ -91,5 +92,12 @@ export function useUpdates(): UpdatesController {
     });
   }, []);
 
-  return { phase, check, progress, error, checkForUpdates, install, rebuild };
+  const reset = useCallback(() => {
+    setPhase("idle");
+    setCheck(null);
+    setProgress(null);
+    setError(null);
+  }, []);
+
+  return { phase, check, progress, error, checkForUpdates, install, rebuild, reset };
 }

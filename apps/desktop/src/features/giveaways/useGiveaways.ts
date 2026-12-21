@@ -43,6 +43,7 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
   const itemsRef = useRef(items);
   const claimedRef = useRef(claimed);
   const seenRef = useRef(seen);
+  const requestIdRef = useRef(0);
 
   useEffect(() => {
     itemsRef.current = items;
@@ -66,28 +67,32 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
         Math.min(current, countNew(itemsRef.current, seenRef.current, stored)),
       );
     };
-    const reload = () => {
-      loadClaimed()
+    const reload = (allowMigration: boolean) => {
+      loadClaimed(allowMigration)
         .then(apply)
         .catch((claimsError: unknown) => {
           logger.warn("Não foi possível carregar as ofertas resgatadas.", claimsError);
         });
     };
 
-    reload();
-    window.addEventListener("informdock:claims-changed", reload);
+    const handleClaimsChanged = () => reload(false);
+
+    reload(true);
+    window.addEventListener("informdock:claims-changed", handleClaimsChanged);
     return () => {
       cancelled = true;
-      window.removeEventListener("informdock:claims-changed", reload);
+      window.removeEventListener("informdock:claims-changed", handleClaimsChanged);
     };
   }, []);
 
   const load = useCallback(() => {
+    const requestId = ++requestIdRef.current;
     setPhase("loading");
     setError(null);
     giveawaysApi
       .fetch()
       .then((payload) => {
+        if (requestId !== requestIdRef.current) return;
         const sorted = sortGiveaways(payload.items);
         itemsRef.current = sorted;
         setItems(sorted);
@@ -105,6 +110,7 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
         }
       })
       .catch((fetchError: unknown) => {
+        if (requestId !== requestIdRef.current) return;
         logger.warn("Falha ao buscar ofertas grátis.", fetchError);
         setError(errorMessage(fetchError));
         setPhase("error");
@@ -118,12 +124,10 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
 
   const toggleClaimed = useCallback((id: string) => {
     const wasClaimed = claimedRef.current.has(id);
-    setClaimed((current) => {
-      const next = toggleInSet(current, id);
-      claimedRef.current = next;
-      void saveClaimed(next);
-      return next;
-    });
+    const next = toggleInSet(claimedRef.current, id);
+    claimedRef.current = next;
+    setClaimed(next);
+    void saveClaimed(next);
     if (!wasClaimed) {
       setNewCount((current) => Math.max(0, current - (seenRef.current.has(id) ? 0 : 1)));
     }
