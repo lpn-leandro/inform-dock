@@ -988,7 +988,10 @@ mod tests {
         };
         let snapshot = sanitize_backup(backup).expect("sanitize");
         assert_eq!(snapshot.snapshot.notes[0].title, "nota");
-        assert_eq!(snapshot.snapshot.notes[0].heading.as_deref(), Some("Título"));
+        assert_eq!(
+            snapshot.snapshot.notes[0].heading.as_deref(),
+            Some("Título")
+        );
         assert_eq!(snapshot.snapshot.notes[0].marker_id, None);
 
         let duplicate = BackupSnapshot {
