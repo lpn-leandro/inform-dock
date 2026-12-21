@@ -5,6 +5,7 @@ import { PanelFooter } from "../../shared/ui/PanelFooter";
 import { IconButton } from "../../shared/ui/primitives/IconButton";
 import type { Marker } from "../markers/markers.types";
 import type { ModuleId } from "../modules/modules.types";
+import type { NotesPrefs } from "../notes/notes.prefs";
 import type { ImportResult, MarkerMutationResult, RestoreResult } from "../notes/useNotesData";
 import type { UpdatesController } from "../updates/useUpdates";
 import { AppearanceSettings } from "./sections/AppearanceSettings";
@@ -47,6 +48,8 @@ type SettingsScreenProps = {
   onAddMarker: (name: string, color: string) => MarkerMutationResult;
   onUpdateMarker: (id: string, name: string, color: string) => MarkerMutationResult;
   onRemoveMarker: (id: string) => void;
+  notesPrefs?: NotesPrefs;
+  onUpdateNotesPrefs?: (patch: Partial<NotesPrefs>) => void;
   onExportData: () => Promise<string | null>;
   onImportData: () => Promise<ImportResult | null>;
   onRestoreData: () => Promise<RestoreResult | null>;
@@ -88,6 +91,8 @@ export function SettingsScreen({
   onAddMarker,
   onUpdateMarker,
   onRemoveMarker,
+  notesPrefs,
+  onUpdateNotesPrefs,
   onExportData,
   onImportData,
   onRestoreData,
@@ -235,6 +240,8 @@ export function SettingsScreen({
                 onAddMarker={onAddMarker}
                 onUpdateMarker={onUpdateMarker}
                 onRemoveMarker={onRemoveMarker}
+                prefs={notesPrefs}
+                onUpdatePrefs={onUpdateNotesPrefs}
               />
             </div>
           </div>

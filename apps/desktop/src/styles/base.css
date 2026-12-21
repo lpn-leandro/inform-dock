@@ -50,11 +50,21 @@ button {
   position: absolute;
   right: 0;
   top: 50%;
-  width: 3px;
-  height: 64px;
-  background: rgba(255, 255, 255, 0.78);
+  width: 6px;
+  height: 96px;
+  background: var(--primary-hover);
   transform: translateY(-50%);
+  transition:
+    width var(--dur-state) var(--ease-state),
+    height var(--dur-state) var(--ease-state),
+    background var(--dur-state) var(--ease-state);
   animation: breathe-y 3.8s ease-in-out infinite;
+}
+
+.handle:hover {
+  width: 8px;
+  height: 128px;
+  background: var(--primary);
 }
 
 .shell[data-open="true"] .handle {
@@ -129,8 +139,8 @@ button {
   right: auto;
   top: auto;
   bottom: auto;
-  width: 64px;
-  height: 3px;
+  width: 96px;
+  height: 6px;
   transform: translateX(-50%);
   animation: breathe-x 3.8s ease-in-out infinite;
 }
@@ -970,6 +980,7 @@ button {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
   overflow: hidden;
+  cursor: text;
 }
 
 .note-body[data-expanded="true"] {
@@ -978,8 +989,39 @@ button {
   overflow: visible;
 }
 
+.note-body-editor {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  outline: 0;
+  background: rgba(0, 0, 0, 0.28);
+  color: var(--ink);
+  resize: none;
+  overflow: hidden;
+  -webkit-line-clamp: unset;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.note-body-editor:focus {
+  border-color: var(--primary);
+}
+
 .note-body-indented {
   padding-left: 48px;
+}
+
+.note-body-editor.note-body-indented {
+  margin-left: 48px;
+  width: calc(100% - 48px);
+  padding-left: 6px;
+}
+
+.task[data-has-heading="true"] .task-head {
+  align-items: center;
 }
 
 .task-foot {
@@ -1862,6 +1904,39 @@ details:not([open]) > .settings-card-head .settings-chevron {
     0 0 0 3px var(--primary);
 }
 
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+.section-count {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.35px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.behavior-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.behavior-section h2 {
+  margin: 0;
+}
+
 .module-list {
   display: flex;
   flex-direction: column;
@@ -1876,8 +1951,24 @@ details:not([open]) > .settings-card-head .settings-chevron {
   border-bottom: 0;
 }
 
-.module-row .toggle-row {
+.module-row-inner {
+  display: flex;
+  align-items: center;
+}
+
+.module-row-inner .toggle-row {
   border: 0;
+  flex: 1;
+}
+
+.module-icon {
+  display: none;
+  flex: none;
+}
+
+.module-footnote {
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
 }
 
 .shell[data-theme="editorial"] .module-row .monitor-label::before,
@@ -1924,11 +2015,11 @@ details:not([open]) > .settings-card-head .settings-chevron {
 .switch {
   position: relative;
   flex: none;
-  width: 34px;
-  height: 18px;
+  width: 40px;
+  height: 24px;
   border-radius: 0;
-  border: 1px solid var(--outline);
-  background: transparent;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.08);
   transition:
     background var(--dur-state) var(--ease-state),
     border-color var(--dur-state) var(--ease-state);
@@ -1937,10 +2028,10 @@ details:not([open]) > .settings-card-head .settings-chevron {
 .switch::after {
   content: "";
   position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 10px;
-  height: 10px;
+  top: 4px;
+  left: 4px;
+  width: 14px;
+  height: 14px;
   border-radius: 0;
   background: var(--muted);
   transition:

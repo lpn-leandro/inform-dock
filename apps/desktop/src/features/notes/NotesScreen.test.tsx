@@ -23,6 +23,7 @@ function baseProps(overrides: Partial<React.ComponentProps<typeof NotesScreen>> 
     onToggleArchive: vi.fn(),
     onAssignMarker: vi.fn(),
     onUpdateHeading: vi.fn(),
+    onUpdateTitle: vi.fn(),
     onSelectModule: vi.fn(),
     onOpenSettings: vi.fn(),
     onClose: vi.fn(),
@@ -100,5 +101,35 @@ describe("NotesScreen", () => {
       "aria-expanded",
       "false",
     );
+  });
+
+  it("permite editar o texto da nota com duplo clique", async () => {
+    const user = userEvent.setup();
+    const onUpdateTitle = vi.fn();
+
+    render(
+      <NotesScreen
+        {...baseProps({
+          tasks: [
+            {
+              id: "1",
+              heading: "Título",
+              title: "Texto original",
+              done: false,
+              createdAt: 1,
+            },
+          ],
+          onUpdateTitle,
+        })}
+      />,
+    );
+
+    await user.dblClick(screen.getByText("Texto original"));
+    const editor = screen.getByLabelText("Texto da nota");
+    await user.clear(editor);
+    await user.type(editor, "Texto atualizado");
+    await user.keyboard("{Control>}{Enter}{/Control}");
+
+    expect(onUpdateTitle).toHaveBeenCalledWith("1", "Texto atualizado");
   });
 });

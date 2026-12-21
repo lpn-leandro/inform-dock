@@ -216,6 +216,18 @@ export function useNotesData() {
     [markDirty],
   );
 
+  const updateNoteTitle = useCallback(
+    (id: string, title: string) => {
+      const trimmed = title.trim();
+      if (!trimmed) return;
+      markDirty();
+      setTasks((current) =>
+        current.map((task) => (task.id === id ? { ...task, title: trimmed } : task)),
+      );
+    },
+    [markDirty],
+  );
+
   const addMarker = useCallback(
     (name: string, color: string): MarkerMutationResult => {
       const parsed = markerSchema.safeParse({ id: crypto.randomUUID(), name, color });
@@ -337,6 +349,7 @@ export function useNotesData() {
     toggleArchive,
     assignMarker,
     updateNoteHeading,
+    updateNoteTitle,
     addMarker,
     updateMarker,
     removeMarker,

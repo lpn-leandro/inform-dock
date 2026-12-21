@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ArchiveIcon, CheckIcon, CloseIcon, PencilIcon, TagIcon } from "../../../shared/ui/icons";
 import type { Marker } from "../../markers/markers.types";
 import type { Task } from "../notes.types";
 
 const MAX_HEADING_LENGTH = 200;
+const MAX_BODY_LENGTH = 10_000;
 const EXPAND_FALLBACK_CHARS = 140;
 
 type NoteRowProps = {
@@ -18,7 +19,14 @@ type NoteRowProps = {
   onRemove: (id: string) => void;
   onOpenMarker: (id: string) => void;
   onUpdateHeading: (id: string, heading: string | null) => void;
+  onUpdateTitle: (id: string, title: string) => void;
 };
+
+function autoSizeTextarea(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = "auto";
+  el.style.height = `${el.scrollHeight}px`;
+}
 
 export function NoteRow({
   task,
@@ -32,22 +40,26 @@ export function NoteRow({
   onRemove,
   onOpenMarker,
   onUpdateHeading,
+  onUpdateTitle,
 }: NoteRowProps) {
   const [expanded, setExpanded] = useState(false);
   const [overflows, setOverflows] = useState(false);
   const [editingHeading, setEditingHeading] = useState(false);
   const [headingDraft, setHeadingDraft] = useState(task.heading ?? "");
+  const [editingBody, setEditingBody] = useState(false);
+  const [bodyDraft, setBodyDraft] = useState(task.title);
   const bodyRef = useRef<HTMLParagraphElement>(null);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const hasHeading = Boolean(task.heading?.trim());
   const mightOverflow = task.title.length > EXPAND_FALLBACK_CHARS || task.title.includes("\n");
-  const canToggleExpand = expanded || overflows || mightOverflow;
+  const canToggleExpand = !editingBody && (expanded || overflows || mightOverflow);
 
   const measureOverflow = useCallback(() => {
     const el = bodyRef.current;
-    if (!el || expanded) return;
+    if (!el || expanded || editingBody) return;
     setOverflows(el.scrollHeight > el.clientHeight + 1);
-  }, [expanded]);
+  }, [expanded, editingBody]);
 
   useEffect(() => {
     measureOverflow();
@@ -57,23 +69,34 @@ export function NoteRow({
     return () => observer.disconnect();
   }, [measureOverflow]);
 
+  useLayoutEffect(() => {
+    if (!editingBody) return;
+    autoSizeTextarea(textareaRef.current);
+  }, [editingBody]);
+
   const cancelEditHeading = useCallback(() => {
     setEditingHeading(false);
     setHeadingDraft(task.heading ?? "");
   }, [task.heading]);
 
-  // Esc cancela a edição do título sem recolher o painel.
+  const cancelEditBody = useCallback(() => {
+    setEditingBody(false);
+    setBodyDraft(task.title);
+  }, [task.title]);
+
+  // Esc cancela a edição inline sem recolher o painel.
   useEffect(() => {
-    if (!editingHeading) return;
+    if (!editingHeading && !editingBody) return;
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      cancelEditHeading();
+      if (editingHeading) cancelEditHeading();
+      if (editingBody) cancelEditBody();
     };
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
-  }, [editingHeading, cancelEditHeading]);
+  }, [editingHeading, editingBody, cancelEditHeading, cancelEditBody]);
 
   const beginEditHeading = () => {
     setHeadingDraft(task.heading ?? "");
@@ -85,12 +108,68 @@ export function NoteRow({
     setEditingHeading(false);
   };
 
+  const beginEditBody = () => {
+    setBodyDraft(task.title);
+    setEditingBody(true);
+  };
+
+  const saveBody = () => {
+    const trimmed = bodyDraft.trim();
+    if (trimmed && trimmed !== task.title) {
+      onUpdateTitle(task.id, trimmed);
+    } else {
+      setBodyDraft(task.title);
+    }
+    setEditingBody(false);
+  };
+
+  const renderBody = (className: string) =>
+    editingBody ? (
+      <textarea
+        ref={textareaRef}
+        className={`note-body-editor ${className}`}
+        value={bodyDraft}
+        maxLength={MAX_BODY_LENGTH}
+        rows={2}
+        aria-label="Texto da nota"
+        // biome-ignore lint/a11y/noAutofocus: foco intencional ao entrar em edição por duplo clique
+        autoFocus
+        onChange={(event) => {
+          setBodyDraft(event.target.value);
+          autoSizeTextarea(event.currentTarget);
+        }}
+        onBlur={saveBody}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault();
+            saveBody();
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.stopPropagation();
+            cancelEditBody();
+          }
+        }}
+      />
+    ) : (
+      <p
+        ref={bodyRef}
+        className={className}
+        data-expanded={expanded}
+        title="Clique duas vezes para editar o texto"
+        onDoubleClick={beginEditBody}
+      >
+        {task.title}
+      </p>
+    );
+
   return (
     <li
       className="task"
       data-done={task.done}
       data-selected={selected}
       data-archived={task.archived === true}
+      data-has-heading={hasHeading || editingHeading}
     >
       <div className="task-head">
         <div className="task-lead">
@@ -167,9 +246,7 @@ export function NoteRow({
             ) : hasHeading ? (
               <h3 className="task-heading">{task.heading}</h3>
             ) : (
-              <p ref={bodyRef} className="task-title note-body" data-expanded={expanded}>
-                {task.title}
-              </p>
+              renderBody("task-title note-body")
             )}
           </div>
         </div>
@@ -221,11 +298,7 @@ export function NoteRow({
         </div>
       </div>
 
-      {hasHeading && (
-        <p ref={bodyRef} className="note-body note-body-indented" data-expanded={expanded}>
-          {task.title}
-        </p>
-      )}
+      {hasHeading && renderBody("note-body note-body-indented")}
 
       {(marker || canToggleExpand) && (
         <div className="task-foot">
@@ -233,7 +306,11 @@ export function NoteRow({
             <button
               className="marker-chip"
               type="button"
-              style={{ borderColor: marker.color, color: marker.color }}
+              style={{
+                borderColor: marker.color,
+                color: marker.color,
+                background: `color-mix(in srgb, ${marker.color} 15%, transparent)`,
+              }}
               title="Trocar marcador"
               onClick={() => onOpenMarker(task.id)}
             >

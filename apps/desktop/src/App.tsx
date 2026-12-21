@@ -8,6 +8,7 @@ import { ModuleDisabledScreen } from "./features/modules/ModuleDisabledScreen";
 import { isModuleEnabled, MODULE_DEFINITIONS } from "./features/modules/modules.registry";
 import type { ModuleId } from "./features/modules/modules.types";
 import { NotesScreen } from "./features/notes/NotesScreen";
+import { loadNotesPrefs, type NotesPrefs, saveNotesPrefs } from "./features/notes/notes.prefs";
 import { useNotesData } from "./features/notes/useNotesData";
 import { PanelGrips } from "./features/panel/PanelGrips";
 import { usePanel } from "./features/panel/usePanel";
@@ -24,6 +25,7 @@ export default function App() {
   const updates = useUpdates();
   const [view, setView] = useState<View>("notes");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
+  const [notesPrefs, setNotesPrefs] = useState<NotesPrefs>(() => loadNotesPrefs());
   const modules = panel.settings?.modules;
   const notesEnabled = isModuleEnabled(modules, "notes");
   const giveawaysEnabled = isModuleEnabled(modules, "giveaways");
@@ -75,6 +77,14 @@ export default function App() {
   const openSettings = useCallback((tab: SettingsTab = "general") => {
     setSettingsTab(tab);
     setView("settings");
+  }, []);
+
+  const updateNotesPrefs = useCallback((patch: Partial<NotesPrefs>) => {
+    setNotesPrefs((current) => {
+      const next = { ...current, ...patch };
+      saveNotesPrefs(next);
+      return next;
+    });
   }, []);
 
   useEffect(() => {
@@ -132,6 +142,9 @@ export default function App() {
               onToggleArchive={notes.toggleArchive}
               onAssignMarker={notes.assignMarker}
               onUpdateHeading={notes.updateNoteHeading}
+              onUpdateTitle={notes.updateNoteTitle}
+              confirmBeforeDelete={notesPrefs.confirmBeforeDelete}
+              showProgressBar={notesPrefs.showProgressBar}
               onSelectModule={setView}
               onOpenSettings={openSettings}
               onClose={handleClose}
@@ -214,6 +227,8 @@ export default function App() {
             onAddMarker={notes.addMarker}
             onUpdateMarker={notes.updateMarker}
             onRemoveMarker={notes.removeMarker}
+            notesPrefs={notesPrefs}
+            onUpdateNotesPrefs={updateNotesPrefs}
             onExportData={notes.exportData}
             onImportData={notes.importData}
             onRestoreData={notes.restoreData}

@@ -49,6 +49,9 @@ type NotesScreenProps = {
   onToggleArchive: (id: string) => void;
   onAssignMarker: (ids: Set<string>, markerId: string | null) => void;
   onUpdateHeading: (id: string, heading: string | null) => void;
+  onUpdateTitle?: (id: string, title: string) => void;
+  confirmBeforeDelete?: boolean;
+  showProgressBar?: boolean;
   onSelectModule: (module: ModuleId) => void;
   onOpenSettings: (tab?: SettingsTab) => void;
   onClose: () => void;
@@ -75,6 +78,9 @@ export function NotesScreen({
   onToggleArchive,
   onAssignMarker,
   onUpdateHeading,
+  onUpdateTitle,
+  confirmBeforeDelete = true,
+  showProgressBar = true,
   onSelectModule,
   onOpenSettings,
   onClose,
@@ -302,9 +308,11 @@ export function NotesScreen({
         />
       </div>
 
-      <div className="progress" aria-hidden="true">
-        <span style={{ width: `${stats.percent}%` }} />
-      </div>
+      {showProgressBar && (
+        <div className="progress" aria-hidden="true">
+          <span style={{ width: `${stats.percent}%` }} />
+        </div>
+      )}
 
       <div className="notes-controls">
         <form
@@ -422,7 +430,7 @@ export function NotesScreen({
             onToggleArchive={bulkToggleArchive}
             onOpenMarker={() => setMarkerPicker({ kind: "bulk" })}
             onDelete={() => {
-              if (confirmBulkDelete) bulkDelete();
+              if (!confirmBeforeDelete || confirmBulkDelete) bulkDelete();
               else setConfirmBulkDelete(true);
             }}
             onClear={clearSelection}
@@ -485,6 +493,7 @@ export function NotesScreen({
               onRemove={removeTask}
               onOpenMarker={(id) => setMarkerPicker({ kind: "task", taskId: id })}
               onUpdateHeading={onUpdateHeading}
+              onUpdateTitle={onUpdateTitle ?? (() => undefined)}
             />
           ))
         )}
