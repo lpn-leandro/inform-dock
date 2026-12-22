@@ -1,3 +1,4 @@
+import type { Marker } from "../markers/markers.types";
 import type { Filter, MarkerFilter, Sort, Task } from "./notes.types";
 
 export type NoteStats = {
@@ -21,6 +22,8 @@ export function selectVisibleNotes(
   filter: Filter,
   markerFilter: MarkerFilter,
   sort: Sort,
+  query = "",
+  markersById?: Map<string, Marker>,
 ): Task[] {
   let list = tasks;
   if (filter === "archived") {
@@ -34,6 +37,19 @@ export function selectVisibleNotes(
   if (markerFilter === "none") list = list.filter((task) => !task.markerId);
   else if (markerFilter !== "all") list = list.filter((task) => task.markerId === markerFilter);
 
+  const normalizedQuery = query.trim().toLocaleLowerCase("pt-BR");
+  if (normalizedQuery) {
+    list = list.filter((task) => {
+      if (task.title.toLocaleLowerCase("pt-BR").includes(normalizedQuery)) return true;
+      if (task.heading?.toLocaleLowerCase("pt-BR").includes(normalizedQuery)) return true;
+      if (task.markerId && markersById) {
+        const marker = markersById.get(task.markerId);
+        if (marker?.name.toLocaleLowerCase("pt-BR").includes(normalizedQuery)) return true;
+      }
+      return false;
+    });
+  }
+
   return [...list].sort((a, b) => {
     switch (sort) {
       case "recent":
@@ -41,7 +57,7 @@ export function selectVisibleNotes(
       case "oldest":
         return a.createdAt - b.createdAt;
       case "alpha":
-        return a.title.localeCompare(b.title, "pt-BR");
+        return (a.heading?.trim() || a.title).localeCompare(b.heading?.trim() || b.title, "pt-BR");
       default:
         return Number(a.done) - Number(b.done) || b.createdAt - a.createdAt;
     }

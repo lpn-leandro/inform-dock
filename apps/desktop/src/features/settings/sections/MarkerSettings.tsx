@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { CheckIcon, CloseIcon, PencilIcon } from "../../../shared/ui/icons";
+import { SwitchRow } from "../../../shared/ui/primitives/SwitchRow";
 import { isMarkerNameTaken } from "../../markers/markers.schema";
 import type { Marker } from "../../markers/markers.types";
+import type { NotesPrefs } from "../../notes/notes.prefs";
 import type { MarkerMutationResult } from "../../notes/useNotesData";
 
 const DEFAULT_MARKER_COLOR = "#b45a4f";
@@ -11,17 +13,20 @@ type MarkerSettingsProps = {
   onAddMarker: (name: string, color: string) => MarkerMutationResult;
   onUpdateMarker: (id: string, name: string, color: string) => MarkerMutationResult;
   onRemoveMarker: (id: string) => void;
+  prefs?: NotesPrefs;
+  onUpdatePrefs?: (patch: Partial<NotesPrefs>) => void;
 };
 
 /**
- * Aba **Notas**: criação, edição e remoção de marcadores. O estado de edição
- * fica aqui, junto do único lugar que o usa.
+ * Aba **Notas**: criação, edição e remoção de marcadores + comportamento.
  */
 export function MarkerSettings({
   markers,
   onAddMarker,
   onUpdateMarker,
   onRemoveMarker,
+  prefs,
+  onUpdatePrefs,
 }: MarkerSettingsProps) {
   const [newMarkerName, setNewMarkerName] = useState("");
   const [newMarkerColor, setNewMarkerColor] = useState(DEFAULT_MARKER_COLOR);
@@ -88,9 +93,14 @@ export function MarkerSettings({
     if (editingMarker === id) cancelEditMarker();
   };
 
+  const countLabel = markers.length === 1 ? "1 ativo" : `${markers.length} ativos`;
+
   return (
     <>
-      <h2>Marcadores</h2>
+      <div className="section-head">
+        <h2>Marcadores</h2>
+        <span className="section-count">{countLabel}</span>
+      </div>
       <div className="marker-manager">
         {markers.length === 0 ? (
           <p className="note">Nenhum marcador ainda. Crie um abaixo para organizar as notas.</p>
@@ -220,6 +230,24 @@ export function MarkerSettings({
       <p className="note">
         Os marcadores são exclusivos do módulo de notas e aparecem como chips nas notas.
       </p>
+
+      {prefs && onUpdatePrefs && (
+        <div className="behavior-section">
+          <h2>Comportamento</h2>
+          <SwitchRow
+            label="Confirmar antes de excluir"
+            hint="exige segundo clique para excluir em massa"
+            checked={prefs.confirmBeforeDelete}
+            onToggle={(checked) => onUpdatePrefs({ confirmBeforeDelete: checked })}
+          />
+          <SwitchRow
+            label="Mostrar barra de progresso"
+            hint="exibe o progresso de tarefas abaixo das abas"
+            checked={prefs.showProgressBar}
+            onToggle={(checked) => onUpdatePrefs({ showProgressBar: checked })}
+          />
+        </div>
+      )}
     </>
   );
 }

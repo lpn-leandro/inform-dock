@@ -1,3 +1,4 @@
+import { DesktopIcon } from "../../../shared/ui/icons";
 import { OptionCard } from "../../../shared/ui/primitives/OptionCard";
 import { SegmentedControl } from "../../../shared/ui/primitives/SegmentedControl";
 import type { Settings, Side } from "../settings.types";
@@ -15,14 +16,7 @@ type PlacementSettingsProps = {
   onApplyThickness: (thickness: number | null) => void;
 };
 
-const SIDES: { id: Side; label: string }[] = [
-  { id: "top", label: "Topo" },
-  { id: "bottom", label: "Base" },
-  { id: "left", label: "Esquerda" },
-  { id: "right", label: "Direita" },
-];
-
-/** Aba **Geral**: borda, monitor e tamanho do painel. */
+/** Aba **Geral**: borda (grade 3×3), monitor e tamanho do painel. */
 export function PlacementSettings({
   settings,
   side,
@@ -41,12 +35,54 @@ export function PlacementSettings({
   return (
     <>
       <h2>Posição</h2>
-      <SegmentedControl
-        label="Posição do painel"
-        value={side}
-        options={SIDES}
-        onSelect={(next) => onApplySettings(next, monitor)}
-      />
+      {/* biome-ignore lint/a11y/useSemanticElements: grade visual 3x3 de bordas da tela */}
+      <div className="edge-picker" role="group" aria-label="Posição do painel">
+        <div className="edge-spacer" aria-hidden="true" />
+        <button
+          type="button"
+          className="edge-btn"
+          data-active={side === "top"}
+          aria-pressed={side === "top"}
+          onClick={() => onApplySettings("top", monitor)}
+        >
+          Topo
+        </button>
+        <div className="edge-spacer" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="edge-btn"
+          data-active={side === "left"}
+          aria-pressed={side === "left"}
+          onClick={() => onApplySettings("left", monitor)}
+        >
+          Esquerda
+        </button>
+        <div className="edge-center" aria-hidden="true">
+          <DesktopIcon size={16} />
+        </div>
+        <button
+          type="button"
+          className="edge-btn"
+          data-active={side === "right"}
+          aria-pressed={side === "right"}
+          onClick={() => onApplySettings("right", monitor)}
+        >
+          Direita
+        </button>
+
+        <div className="edge-spacer" aria-hidden="true" />
+        <button
+          type="button"
+          className="edge-btn"
+          data-active={side === "bottom"}
+          aria-pressed={side === "bottom"}
+          onClick={() => onApplySettings("bottom", monitor)}
+        >
+          Base
+        </button>
+        <div className="edge-spacer" aria-hidden="true" />
+      </div>
 
       <h2>Monitor</h2>
       <div className="monitors">

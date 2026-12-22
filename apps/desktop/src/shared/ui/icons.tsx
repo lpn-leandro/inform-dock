@@ -226,3 +226,161 @@ export function ArrowUpRightIcon({ size = 12, className }: IconProps) {
     </Svg>
   );
 }
+
+export function SearchIcon({ size = 14, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <path
+        d="M16 16l4 4"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+export function SlidersIcon({ size = 14, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M4 7h10M18 7h2M4 12h4M12 12h8M4 17h12M20 17h0"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="10" cy="12" r="2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+      <circle cx="18" cy="17" r="2" fill="none" stroke="currentColor" strokeWidth="1.7" />
+    </Svg>
+  );
+}
+
+export function ChecklistIcon({ size = 14, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M4 7.5l1.5 1.5L8.5 6M11 7.5h9M4 12.5l1.5 1.5 3-3M11 12.5h9M4 17.5l1.5 1.5 3-3M11 17.5h9"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function PlayIcon({ size = 15, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path d="M8 5.5v13l10.5-6.5L8 5.5z" fill="currentColor" />
+    </Svg>
+  );
+}
+
+export function PauseIcon({ size = 15, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <rect x="6.5" y="5" width="4" height="14" rx="1" fill="currentColor" />
+      <rect x="13.5" y="5" width="4" height="14" rx="1" fill="currentColor" />
+    </Svg>
+  );
+}
+
+export function ChevronDownIcon({ size = 15, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M6 9l6 6 6-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function DesktopIcon({ size = 15, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <rect
+        x="3"
+        y="4.5"
+        width="18"
+        height="12"
+        rx="1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M8.5 20h7M12 16.5V20"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+export function GiftIcon({ size = 16, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <rect
+        x="4"
+        y="9"
+        width="16"
+        height="11"
+        rx="1"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M3 9h18M12 9v11M12 9c-2 0-4.5-1.2-4.5-3S9 3.5 10.5 5 12 9 12 9zm0 0c2 0 4.5-1.2 4.5-3S15 3.5 13.5 5 12 9 12 9z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function TimerIcon({ size = 16, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <path
+        d="M9.5 3h5M12 9v4l2.5 1.5"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function CloudIcon({ size = 16, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.3 8.5 3.5 3.5 0 0 0 7 18z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}

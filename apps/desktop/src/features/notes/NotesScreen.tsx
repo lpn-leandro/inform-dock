@@ -1,10 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { formatToday } from "../../shared/lib/date";
-import { ChevronRightIcon, GearIcon, MenuIcon, PlusIcon } from "../../shared/ui/icons";
+import {
+  ChecklistIcon,
+  ChevronRightIcon,
+  GearIcon,
+  PlusIcon,
+  SearchIcon,
+  SlidersIcon,
+} from "../../shared/ui/icons";
+import { PanelFooter } from "../../shared/ui/PanelFooter";
 import type { Marker } from "../markers/markers.types";
 import { ModuleTabs } from "../modules/ModuleTabs";
 import type { ModuleId, ModuleSettings } from "../modules/modules.types";
-import type { SettingsTab } from "../settings/settings.types";
+import type { SettingsTab, ShortcutChoice } from "../settings/settings.types";
 import { BulkBar } from "./components/BulkBar";
 import { FilterControls } from "./components/FilterControls";
 import { MarkerPicker } from "./components/MarkerPicker";
@@ -32,6 +40,7 @@ type NotesScreenProps = {
   hydrated: boolean;
   storageError: string | null;
   storageDegraded: boolean;
+  shortcut?: ShortcutChoice;
   onAddNote: (title: string) => void;
   onToggleNote: (id: string) => void;
   onRemoveNotes: (ids: Set<string>) => void;
@@ -39,6 +48,10 @@ type NotesScreenProps = {
   onSetArchived: (ids: Set<string>, archived: boolean) => void;
   onToggleArchive: (id: string) => void;
   onAssignMarker: (ids: Set<string>, markerId: string | null) => void;
+  onUpdateHeading: (id: string, heading: string | null) => void;
+  onUpdateTitle?: (id: string, title: string) => void;
+  confirmBeforeDelete?: boolean;
+  showProgressBar?: boolean;
   onSelectModule: (module: ModuleId) => void;
   onOpenSettings: (tab?: SettingsTab) => void;
   onClose: () => void;
@@ -56,6 +69,7 @@ export function NotesScreen({
   hydrated,
   storageError,
   storageDegraded,
+  shortcut,
   onAddNote,
   onToggleNote,
   onRemoveNotes,
@@ -63,6 +77,10 @@ export function NotesScreen({
   onSetArchived,
   onToggleArchive,
   onAssignMarker,
+  onUpdateHeading,
+  onUpdateTitle,
+  confirmBeforeDelete = true,
+  showProgressBar = true,
   onSelectModule,
   onOpenSettings,
   onClose,
@@ -71,7 +89,9 @@ export function NotesScreen({
   const [filter, setFilter] = useState<Filter>("open");
   const [markerFilter, setMarkerFilter] = useState<MarkerFilter>("all");
   const [sort, setSort] = useState<Sort>("open-first");
+  const [search, setSearch] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [markerPicker, setMarkerPicker] = useState<MarkerPickerState>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -111,8 +131,8 @@ export function NotesScreen({
 
   const stats = useMemo(() => getNoteStats(tasks), [tasks]);
   const visible = useMemo(
-    () => selectVisibleNotes(tasks, filter, markerFilter, sort),
-    [tasks, filter, markerFilter, sort],
+    () => selectVisibleNotes(tasks, filter, markerFilter, sort, search, markersById),
+    [tasks, filter, markerFilter, sort, search, markersById],
   );
   const selectedTasks = useMemo(
     () => tasks.filter((task) => selected.has(task.id)),
@@ -143,6 +163,17 @@ export function NotesScreen({
   const clearSelection = useCallback(() => {
     setSelected(new Set());
     setConfirmBulkDelete(false);
+    setSelectMode(false);
+  }, []);
+
+  const toggleSelectMode = useCallback(() => {
+    setSelectMode((current) => {
+      if (current) {
+        setSelected(new Set());
+        setConfirmBulkDelete(false);
+      }
+      return !current;
+    });
   }, []);
 
   const toggleSelect = useCallback((id: string) => {
@@ -235,141 +266,177 @@ export function NotesScreen({
 
   return (
     <>
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-dot" />
-          <div>
-            <h1>
-              InformDock<span className="tm">™</span>
-            </h1>
-            <p>{formatToday()}</p>
+      <div className="shell-header">
+        <header className="topbar">
+          <div className="brand">
+            <span className="brand-dot" aria-hidden="true" />
+            <div>
+              <h1>
+                InformDock<span className="tm">™</span>
+              </h1>
+              <p>{formatToday()}</p>
+            </div>
           </div>
-        </div>
-        <div className="topbar-actions">
-          <button
-            className="icon-button"
-            type="button"
-            title="Ajustes"
-            onClick={() => onOpenSettings()}
-          >
-            <GearIcon />
-          </button>
-          <button
-            className="icon-button collapse"
-            type="button"
-            title="Recolher (Esc)"
-            onClick={onClose}
-          >
-            <ChevronRightIcon />
-          </button>
-        </div>
-      </header>
+          <div className="topbar-actions">
+            <button
+              className="icon-button"
+              type="button"
+              title="Ajustes"
+              aria-label="Ajustes"
+              onClick={() => onOpenSettings()}
+            >
+              <GearIcon />
+            </button>
+            <button
+              className="icon-button collapse"
+              type="button"
+              title="Recolher (Esc)"
+              aria-label="Recolher (Esc)"
+              onClick={onClose}
+            >
+              <ChevronRightIcon />
+            </button>
+          </div>
+        </header>
 
-      <div className="progress" aria-hidden="true">
-        <span style={{ width: `${stats.percent}%` }} />
+        <ModuleTabs
+          modules={modules}
+          active="notes"
+          badges={badges}
+          onSelect={onSelectModule}
+          onOpenSettings={onOpenSettings}
+        />
       </div>
 
-      <ModuleTabs
-        modules={modules}
-        active="notes"
-        badges={badges}
-        onSelect={onSelectModule}
-        onOpenSettings={onOpenSettings}
-      />
+      {showProgressBar && (
+        <div className="progress" aria-hidden="true">
+          <span style={{ width: `${stats.percent}%` }} />
+        </div>
+      )}
 
-      <form
-        className="composer"
-        onSubmit={(event) => {
-          event.preventDefault();
-          addTask();
-        }}
-      >
-        <input
-          value={draft}
-          onChange={(event) => setDraft(event.target.value)}
-          placeholder="Nova tarefa…"
-          aria-label="Nova tarefa"
-          spellCheck={false}
-        />
-        <button
-          className="add-button"
-          type="submit"
-          title="Adicionar (Enter)"
-          disabled={!draft.trim()}
+      <div className="notes-controls">
+        <form
+          className="composer"
+          onSubmit={(event) => {
+            event.preventDefault();
+            addTask();
+          }}
         >
-          <PlusIcon />
-        </button>
-      </form>
-
-      <nav className="filters" aria-label="Filtros">
-        {FILTERS.map((item) => (
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            placeholder="Nova tarefa ou anotação…"
+            aria-label="Nova tarefa"
+            spellCheck={false}
+          />
           <button
-            key={item.id}
+            className="add-button"
+            type="submit"
+            title="Adicionar (Enter)"
+            aria-label="Adicionar tarefa"
+            disabled={!draft.trim()}
+          >
+            <PlusIcon />
+          </button>
+        </form>
+
+        <div className="search-row">
+          <div className="search-field">
+            <SearchIcon className="search-icon" />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Buscar notas…"
+              aria-label="Buscar notas"
+              spellCheck={false}
+            />
+          </div>
+          <button
+            className="filter-toggle"
             type="button"
-            className="chip"
-            data-active={filter === item.id}
-            onClick={() => {
-              if (item.id === filter) return;
-              setFilter(item.id);
+            title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+            aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
+            aria-expanded={filtersOpen}
+            aria-controls={filtersOpen ? "task-filters" : undefined}
+            data-open={filtersOpen}
+            data-dirty={markerFilter !== "all" || sort !== "open-first"}
+            onClick={() => setFiltersOpen((current) => !current)}
+          >
+            <SlidersIcon />
+          </button>
+          <button
+            className="filter-toggle"
+            type="button"
+            title="Seleção em massa"
+            aria-label="Seleção em massa"
+            aria-pressed={selectMode}
+            data-open={selectMode}
+            onClick={toggleSelectMode}
+          >
+            <ChecklistIcon />
+          </button>
+        </div>
+
+        {filtersOpen && (
+          <FilterControls
+            markerFilter={markerFilter}
+            markers={markers}
+            activeMarkerFilter={activeMarkerFilter}
+            sort={sort}
+            onMarkerFilterChange={(next) => {
+              if (next === markerFilter) return;
+              setMarkerFilter(next);
               setSelected(new Set());
               setConfirmBulkDelete(false);
             }}
-          >
-            {item.label}
-          </button>
-        ))}
-        <span className="stats">
-          {stats.done}/{stats.total}
-        </span>
-        <button
-          className="filter-toggle"
-          type="button"
-          title={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
-          aria-label={filtersOpen ? "Ocultar filtros" : "Mostrar filtros"}
-          aria-expanded={filtersOpen}
-          aria-controls={filtersOpen ? "task-filters" : undefined}
-          data-open={filtersOpen}
-          data-dirty={markerFilter !== "all" || sort !== "open-first"}
-          onClick={() => setFiltersOpen((current) => !current)}
-        >
-          <MenuIcon />
-        </button>
-      </nav>
+            onSortChange={setSort}
+          />
+        )}
 
-      {filtersOpen && (
-        <FilterControls
-          markerFilter={markerFilter}
-          markers={markers}
-          activeMarkerFilter={activeMarkerFilter}
-          sort={sort}
-          onMarkerFilterChange={(next) => {
-            if (next === markerFilter) return;
-            setMarkerFilter(next);
-            setSelected(new Set());
-            setConfirmBulkDelete(false);
-          }}
-          onSortChange={setSort}
-        />
-      )}
+        <nav className="filters" aria-label="Filtros">
+          <div className="filter-chips">
+            {FILTERS.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className="chip"
+                data-active={filter === item.id}
+                onClick={() => {
+                  if (item.id === filter) return;
+                  setFilter(item.id);
+                  setSelected(new Set());
+                  setConfirmBulkDelete(false);
+                }}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+          <span className="stats">
+            {stats.done}/{stats.total}
+          </span>
+        </nav>
 
-      {selectedCount > 0 && (
-        <BulkBar
-          selectedCount={selectedCount}
-          allVisibleSelected={allVisibleSelected}
-          allSelectedDone={allSelectedDone}
-          allSelectedArchived={allSelectedArchived}
-          confirmDelete={confirmBulkDelete}
-          onToggleAll={toggleSelectAllVisible}
-          onToggleDone={bulkToggleDone}
-          onToggleArchive={bulkToggleArchive}
-          onOpenMarker={() => setMarkerPicker({ kind: "bulk" })}
-          onDelete={() => {
-            if (confirmBulkDelete) bulkDelete();
-            else setConfirmBulkDelete(true);
-          }}
-          onClear={clearSelection}
-        />
-      )}
+        {(selectMode || selectedCount > 0) && (
+          <BulkBar
+            selectedCount={selectedCount}
+            allVisibleSelected={allVisibleSelected}
+            allSelectedDone={allSelectedDone}
+            allSelectedArchived={allSelectedArchived}
+            confirmDelete={confirmBulkDelete}
+            onToggleAll={toggleSelectAllVisible}
+            onToggleDone={bulkToggleDone}
+            onToggleArchive={bulkToggleArchive}
+            onOpenMarker={() => setMarkerPicker({ kind: "bulk" })}
+            onDelete={() => {
+              if (!confirmBeforeDelete || confirmBulkDelete) bulkDelete();
+              else setConfirmBulkDelete(true);
+            }}
+            onClear={clearSelection}
+          />
+        )}
+      </div>
 
       {storageError && (
         <div className="storage-warning" role="alert">
@@ -394,7 +461,12 @@ export function NotesScreen({
         ) : visible.length === 0 ? (
           <li className="empty">
             <span className="empty-ring" />
-            {filter === "archived" ? (
+            {search.trim() ? (
+              <>
+                <p>Nenhum resultado</p>
+                <span>Tente outro termo de busca ou ajuste os filtros.</span>
+              </>
+            ) : filter === "archived" ? (
               <>
                 <p>Nenhuma arquivada</p>
                 <span>Notas arquivadas ficam guardadas aqui.</span>
@@ -414,24 +486,20 @@ export function NotesScreen({
               index={index}
               marker={task.markerId ? markersById.get(task.markerId) : undefined}
               selected={selected.has(task.id)}
+              showSelect={selectMode || selectedCount > 0}
               onToggleSelect={toggleSelect}
               onToggleDone={onToggleNote}
               onToggleArchive={toggleArchive}
               onRemove={removeTask}
               onOpenMarker={(id) => setMarkerPicker({ kind: "task", taskId: id })}
+              onUpdateHeading={onUpdateHeading}
+              onUpdateTitle={onUpdateTitle ?? (() => undefined)}
             />
           ))
         )}
       </ul>
 
-      <footer className="footer">
-        <span className="hint">
-          <kbd>Ctrl</kbd> + <kbd>Space</kbd> abre e fecha
-        </span>
-        <button className="quit" type="button" onClick={onQuit}>
-          Sair
-        </button>
-      </footer>
+      <PanelFooter shortcut={shortcut} onQuit={onQuit} />
 
       {markerPicker && (
         <MarkerPicker

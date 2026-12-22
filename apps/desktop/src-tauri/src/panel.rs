@@ -15,8 +15,12 @@ use crate::platform::{
 
 /// Espessura do painel (largura no modo lateral, altura no modo topo/base), em pixels lógicos.
 pub const PANEL_WIDTH: f64 = 380.0;
-/// Faixa (na borda da tela) que dispara a abertura no hover.
-const HOT_STRIP: f64 = 8.0;
+/// Comprimento da alça centralizada na borda (em px lógicos).
+const HANDLE_LENGTH: f64 = 96.0;
+/// Espessura da área sensível ao mouse sobre a alça (em px lógicos).
+const HOT_STRIP: f64 = 12.0;
+/// Pequeno atraso sobre a alça para exibir o destaque branco/expansão antes de abrir.
+const HANDLE_OPEN_DELAY: Duration = Duration::from_millis(140);
 /// Altura mínima do painel quando customizada.
 pub const MIN_HEIGHT: f64 = 220.0;
 /// Largura mínima do painel quando está no topo/base.
@@ -163,6 +167,46 @@ pub fn emit_state(app: &AppHandle, panel: &Panel, open: bool) {
     );
 }
 
+fn emit_handle_hover(app: &AppHandle, hovered: bool) {
+    let _ = app.emit("panel:handle-hover", hovered);
+}
+
+/// Retorna `(x, y, largura, altura)` da alça centralizada onde o hover abre o painel.
+pub fn handle_rect(area: WorkArea, scale: f64, config: &Config) -> (i32, i32, i32, i32) {
+    let (px, py, pw, ph, hot) = geometry(area, scale, config);
+    let pw = pw as i32;
+    let ph = ph as i32;
+    let len = ((HANDLE_LENGTH * scale).round() as i32).max(24);
+
+    match config.side {
+        Side::Right => {
+            let h = len.min(ph);
+            let y = py + (ph - h) / 2;
+            (px + pw - hot, y, hot + 1, h)
+        }
+        Side::Left => {
+            let h = len.min(ph);
+            let y = py + (ph - h) / 2;
+            (px - 1, y, hot + 1, h)
+        }
+        Side::Top => {
+            let w = len.min(pw);
+            let x = px + (pw - w) / 2;
+            (x, py - 1, w, hot + 1)
+        }
+        Side::Bottom => {
+            let w = len.min(pw);
+            let x = px + (pw - w) / 2;
+            (x, py + ph - hot, w, hot + 1)
+        }
+    }
+}
+
+pub fn is_on_handle(cx: i32, cy: i32, area: WorkArea, scale: f64, config: &Config) -> bool {
+    let (hx, hy, hw, hh) = handle_rect(area, scale, config);
+    cx >= hx && cx <= hx + hw && cy >= hy && cy <= hy + hh
+}
+
 fn expand(
     app: &AppHandle,
     window: &WebviewWindow,
@@ -235,6 +279,8 @@ pub fn toggle(app: &AppHandle, panel: &Panel) {
 pub fn spawn_poller(app: AppHandle, panel: Panel) {
     std::thread::spawn(move || {
         let mut left_at: Option<Instant> = None;
+        let mut hover_since: Option<Instant> = None;
+        let mut handle_hovered = false;
         let mut last_sync = Instant::now() - RESYNC_INTERVAL;
         let mut cached_layout: Option<(WorkArea, f64)> = None;
         let mut last_monitor: Option<MonitorChoice> = None;
@@ -263,10 +309,6 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
                     }
                 };
 
-                let (px, py, pw, ph, hot) = geometry(area, scale, &config);
-                let pw = pw as i32;
-                let ph = ph as i32;
-
                 if needs_resync {
                     place(&window, area, scale, &config);
                     last_sync = Instant::now();
@@ -275,26 +317,40 @@ pub fn spawn_poller(app: AppHandle, panel: Panel) {
                 let Some((cx, cy)) = cursor_position() else {
                     continue;
                 };
-                let on_strip = match config.side {
-                    Side::Right => {
-                        cy >= py && cy <= py + ph && cx >= px + pw - hot && cx <= px + pw + 1
+                let on_handle = is_on_handle(cx, cy, area, scale, &config);
+                if on_handle != handle_hovered {
+                    handle_hovered = on_handle;
+                    emit_handle_hover(&app, handle_hovered);
+                }
+
+                if on_handle {
+                    let started = *hover_since.get_or_insert_with(Instant::now);
+                    if started.elapsed() >= HANDLE_OPEN_DELAY {
+                        hover_since = None;
+                        handle_hovered = false;
+                        emit_handle_hover(&app, false);
+                        let (area, scale) = layout(&app, &config.monitor);
+                        cached_layout = Some((area, scale));
+                        last_sync = Instant::now() - RESYNC_INTERVAL;
+                        expand(&app, &window, area, scale, false, false, &panel);
                     }
-                    Side::Left => cy >= py && cy <= py + ph && cx <= px + hot && cx >= px - 1,
-                    Side::Top => cx >= px && cx <= px + pw && cy >= py - 1 && cy <= py + hot,
-                    Side::Bottom => {
-                        cx >= px && cx <= px + pw && cy >= py + ph - hot && cy <= py + ph + 1
-                    }
-                };
-                if on_strip {
-                    let (area, scale) = layout(&app, &config.monitor);
-                    cached_layout = Some((area, scale));
-                    last_sync = Instant::now() - RESYNC_INTERVAL;
-                    expand(&app, &window, area, scale, false, false, &panel);
+                } else {
+                    hover_since = None;
                 }
             } else if panel.is_pinned() {
                 // Fixado pelo atalho: permanece aberto até novo Ctrl+Space / Esc.
                 left_at = None;
+                hover_since = None;
+                if handle_hovered {
+                    handle_hovered = false;
+                    emit_handle_hover(&app, false);
+                }
             } else {
+                hover_since = None;
+                if handle_hovered {
+                    handle_hovered = false;
+                    emit_handle_hover(&app, false);
+                }
                 let Some((cx, cy)) = cursor_position() else {
                     continue;
                 };
@@ -377,5 +433,24 @@ mod tests {
         let (_, _, w, h, _) = geometry(area(), 1.0, &cfg);
         assert_eq!(w, 1920);
         assert_eq!(h, PANEL_WIDTH as u32);
+    }
+
+    #[test]
+    fn triggers_only_on_the_centered_handle_not_the_whole_edge() {
+        let right = config(Side::Right);
+        // Centro vertical (y = 540) na borda direita (x = 1918) deve ativar.
+        assert!(is_on_handle(1918, 540, area(), 1.0, &right));
+        // Topo e base da mesma borda direita NÃO devem ativar.
+        assert!(!is_on_handle(1918, 100, area(), 1.0, &right));
+        assert!(!is_on_handle(1918, 980, area(), 1.0, &right));
+        // Longe da borda NÃO deve ativar.
+        assert!(!is_on_handle(1800, 540, area(), 1.0, &right));
+
+        let bottom = config(Side::Bottom);
+        // Centro horizontal (x = 960) na borda inferior (y = 1078) deve ativar.
+        assert!(is_on_handle(960, 1078, area(), 1.0, &bottom));
+        // Cantos da borda inferior NÃO devem ativar.
+        assert!(!is_on_handle(200, 1078, area(), 1.0, &bottom));
+        assert!(!is_on_handle(1720, 1078, area(), 1.0, &bottom));
     }
 }

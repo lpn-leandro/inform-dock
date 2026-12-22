@@ -1,6 +1,7 @@
 export type Task = {
   id: string;
   title: string;
+  heading?: string | null;
   done: boolean;
   createdAt: number;
   markerId?: string | null;

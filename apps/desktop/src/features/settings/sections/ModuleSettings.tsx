@@ -1,3 +1,4 @@
+import { ChecklistIcon, CloudIcon, GiftIcon, TimerIcon } from "../../../shared/ui/icons";
 import { SwitchRow } from "../../../shared/ui/primitives/SwitchRow";
 import { MODULE_DEFINITIONS, PLANNED_MODULES } from "../../modules/modules.registry";
 import type { ModuleId, ModuleSettings as ModuleSettingsState } from "../../modules/modules.types";
@@ -7,32 +8,67 @@ type ModuleSettingsProps = {
   onApplyModule: (module: ModuleId, enabled: boolean) => void;
 };
 
+function ModuleIcon({ id }: { id: ModuleId | "weather" }) {
+  switch (id) {
+    case "notes":
+      return <ChecklistIcon size={17} className="module-icon module-icon-notes" />;
+    case "giveaways":
+      return <GiftIcon size={17} className="module-icon module-icon-giveaways" />;
+    case "focus":
+      return <TimerIcon size={17} className="module-icon module-icon-focus" />;
+    case "weather":
+      return <CloudIcon size={17} className="module-icon module-icon-planned" />;
+  }
+}
+
 /** Aba **Módulos**: liga/desliga módulos e mostra os planejados. */
 export function ModuleSettings({ modules, onApplyModule }: ModuleSettingsProps) {
+  const activeCount = MODULE_DEFINITIONS.filter((module) => modules?.[module.id] ?? true).length;
+
   return (
     <>
-      <h2>Módulos ativos</h2>
+      <div className="section-head">
+        <h2>Módulos ativos</h2>
+        <span className="section-count">
+          {activeCount} de {MODULE_DEFINITIONS.length}
+        </span>
+      </div>
       <p className="note">
         Ative apenas os módulos que você usa. Desativar um módulo não apaga os dados; eles continuam
         salvos e voltam ao reativar.
       </p>
 
-      {MODULE_DEFINITIONS.map((module) => {
-        const enabled = modules?.[module.id] ?? true;
-        return (
-          <SwitchRow
-            key={module.id}
-            label={module.name}
-            hint={module.description}
-            checked={enabled}
-            onToggle={(checked) => onApplyModule(module.id, checked)}
-          />
-        );
-      })}
+      <div className="module-list">
+        {MODULE_DEFINITIONS.map((module, index) => {
+          const enabled = modules?.[module.id] ?? true;
+          return (
+            <div
+              key={module.id}
+              className="module-row"
+              data-index={String(index + 1).padStart(2, "0")}
+            >
+              <div className="module-row-inner">
+                <ModuleIcon id={module.id} />
+                <SwitchRow
+                  label={module.name}
+                  hint={module.description}
+                  checked={enabled}
+                  onToggle={(checked) => onApplyModule(module.id, checked)}
+                />
+              </div>
+            </div>
+          );
+        })}
+      </div>
 
       <h2>Próximos módulos</h2>
-      {PLANNED_MODULES.map((module) => (
-        <div key={module.id} className="module-planned">
+      {PLANNED_MODULES.map((module, index) => (
+        <div
+          key={module.id}
+          className="module-planned"
+          data-index={String(MODULE_DEFINITIONS.length + index + 1).padStart(2, "0")}
+        >
+          <ModuleIcon id="weather" />
           <span className="monitor-main">
             <span className="monitor-label">
               {module.name}
@@ -42,7 +78,7 @@ export function ModuleSettings({ modules, onApplyModule }: ModuleSettingsProps) 
           </span>
         </div>
       ))}
-      <p className="note">
+      <p className="note module-footnote">
         Novos módulos serão registrados aqui e poderão ser ligados sem reinstalar o app.
       </p>
     </>
