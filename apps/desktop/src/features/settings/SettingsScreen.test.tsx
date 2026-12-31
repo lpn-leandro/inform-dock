@@ -132,6 +132,21 @@ describe("SettingsScreen", () => {
     expect(handlers.onApplyModule).toHaveBeenCalledWith("notes", false);
   });
 
+  it("exibe os próximos módulos planejados sem Clima e sem violações de acessibilidade", async () => {
+    const user = userEvent.setup();
+    renderScreen();
+
+    await user.click(screen.getByRole("button", { name: "Módulos" }));
+
+    expect(screen.getByText("Lembretes & Prazos")).toBeInTheDocument();
+    expect(screen.getByText("Monitor do Sistema")).toBeInTheDocument();
+    expect(screen.getByText("Mídia & Áudio")).toBeInTheDocument();
+    expect(screen.getByText("Utilitários")).toBeInTheDocument();
+    expect(screen.queryByText("Clima")).not.toBeInTheDocument();
+
+    await expectNoA11yViolations();
+  });
+
   it("verifica atualizações no ambiente instalado", async () => {
     const user = userEvent.setup();
     const handlers = renderScreen();

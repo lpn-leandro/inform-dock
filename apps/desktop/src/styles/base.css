@@ -2123,27 +2123,21 @@ details:not([open]) > .settings-card-head .settings-chevron {
   border-left: 2px solid var(--line);
 }
 
+.shell[data-theme="editorial"] .settings-group[data-group="modules"] {
+  counter-reset: module-index;
+}
+
+.shell[data-theme="editorial"] .module-row,
+.shell[data-theme="editorial"] .module-planned {
+  counter-increment: module-index;
+}
+
 .shell[data-theme="editorial"] .module-row .monitor-label::before,
 .shell[data-theme="editorial"] .module-planned .monitor-label::before {
+  content: counter(module-index, decimal-leading-zero) " ·";
   margin-right: 6px;
   color: var(--outline);
   font-variant-numeric: tabular-nums;
-}
-
-.shell[data-theme="editorial"] .module-row[data-index="01"] .monitor-label::before {
-  content: "01 ·";
-}
-
-.shell[data-theme="editorial"] .module-row[data-index="02"] .monitor-label::before {
-  content: "02 ·";
-}
-
-.shell[data-theme="editorial"] .module-row[data-index="03"] .monitor-label::before {
-  content: "03 ·";
-}
-
-.shell[data-theme="editorial"] .module-planned[data-index="04"] .monitor-label::before {
-  content: "04 ·";
 }
 
 .toggle-row {
@@ -2201,14 +2195,24 @@ details:not([open]) > .settings-card-head .settings-chevron {
   background: var(--on-primary);
 }
 
+.module-planned-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px dashed var(--line);
+}
+
 .module-planned {
   display: flex;
   align-items: center;
   gap: 12px;
   width: 100%;
   padding: 11px 12px;
-  border: 1px dashed var(--line);
+  border-bottom: 1px dashed var(--line);
   background: rgba(0, 0, 0, 0.16);
+}
+
+.module-planned:last-child {
+  border-bottom: 0;
 }
 
 .module-badge {

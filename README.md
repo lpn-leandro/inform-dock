@@ -18,9 +18,9 @@ O **InformDock** funciona como um dock discreto preso a qualquer uma das quatro 
 
 ## Como funciona
 
-- Uma **tira fina** (~5 px) fica sempre acessível na borda escolhida da tela.
-- Encostar o mouse nessa borda faz o painel **deslizar para dentro**; ao sair com o mouse, ele **recolhe sozinho** após 600 ms.
-- Também pode ser aberto/fechado de qualquer lugar pelo atalho global (`Ctrl + Space` por padrão) ou pelo ícone na **bandeja do sistema** (`Esc` recolhe).
+- Uma **alça fina** (`6 px × 96 px`) fica sempre acessível e centralizada na borda escolhida da tela.
+- Encostar o mouse nessa alça por ~140 ms faz o painel **deslizar para dentro**; quando aberto por hover, ele **recolhe sozinho** após 600 ms ao afastar o cursor.
+- Também pode ser aberto/fechado de qualquer lugar pelo atalho global (`Ctrl + Space` por padrão) ou pelo ícone na **bandeja do sistema** — nesses casos o painel fica **fixado** aberto até ser recolhido manualmente (`Esc` recolhe na tela principal e volta dos Ajustes).
 - Quando recolhido, a janela é **transparente ao mouse** (_click-through_): os cliques passam direto para o aplicativo de trás.
 - Suporta **multi-monitor** (escolha fixa ou seguir o cursor), redimensionamento direto nas bordas, **dois temas** (`Editorial` e `Vidro escuro`) e ajuste de opacidade.
 - **Local-first:** notas, marcadores e preferências ficam salvos localmente em SQLite e `config.json`, sem exigir conta nem servidor.
@@ -40,7 +40,7 @@ O **InformDock** funciona como um dock discreto preso a qualquer uma das quatro 
 
 ### 2. Compilando a partir do código-fonte
 
-Pré-requisitos: **Node.js 22+**, **Rust (toolchain MSVC)** e **WebView2**.
+Pré-requisitos: **Node.js 22+**, **Rust 1.85+ (edition 2024, toolchain MSVC)** e **WebView2**.
 
 ```powershell
 git clone https://github.com/lpn-leandro/inform-dock.git
@@ -56,6 +56,7 @@ Os instaladores serão gerados em `apps/desktop/src-tauri/target/release/bundle/
 ## Documentação
 
 - [Guia técnico, configuração e desenvolvimento](docs/GUIDE.md)
+- [Próximas implementações (Roadmap)](docs/ROADMAP.md)
 - [Arquitetura do sistema](ARCHITECTURE.md) e [Decisões (ADRs)](docs/adr)
 - [Guia de contribuição](CONTRIBUTING.md)
 - [Processo de release e assinatura](docs/RELEASE.md)

@@ -519,6 +519,10 @@
   color: var(--outline);
 }
 
+.shell[data-theme="glass"] .module-planned .module-icon {
+  margin-left: 0;
+}
+
 .shell[data-theme="glass"] .module-row-inner {
   border: 1px solid var(--line);
   border-radius: 8px;
@@ -798,7 +802,8 @@
 
 .shell[data-theme="glass"] .monitors,
 .shell[data-theme="glass"] .marker-list,
-.shell[data-theme="glass"] .module-list {
+.shell[data-theme="glass"] .module-list,
+.shell[data-theme="glass"] .module-planned-list {
   border: 0;
   gap: 6px;
 }
@@ -811,6 +816,10 @@
 
 .shell[data-theme="glass"] .module-row {
   border-bottom: 0;
+}
+
+.shell[data-theme="glass"] .module-planned {
+  border: 1px dashed var(--line);
 }
 
 .shell[data-theme="glass"] .monitor[data-active="true"] {

@@ -1,14 +1,26 @@
-import { ChecklistIcon, CloudIcon, GiftIcon, TimerIcon } from "../../../shared/ui/icons";
+import {
+  ActivityIcon,
+  BellIcon,
+  ChecklistIcon,
+  GiftIcon,
+  MusicIcon,
+  TimerIcon,
+  WrenchIcon,
+} from "../../../shared/ui/icons";
 import { SwitchRow } from "../../../shared/ui/primitives/SwitchRow";
 import { MODULE_DEFINITIONS, PLANNED_MODULES } from "../../modules/modules.registry";
-import type { ModuleId, ModuleSettings as ModuleSettingsState } from "../../modules/modules.types";
+import type {
+  ModuleId,
+  ModuleSettings as ModuleSettingsState,
+  PlannedModuleId,
+} from "../../modules/modules.types";
 
 type ModuleSettingsProps = {
   modules: ModuleSettingsState | undefined;
   onApplyModule: (module: ModuleId, enabled: boolean) => void;
 };
 
-function ModuleIcon({ id }: { id: ModuleId | "weather" }) {
+function ModuleIcon({ id }: { id: ModuleId | PlannedModuleId }) {
   switch (id) {
     case "notes":
       return <ChecklistIcon size={17} className="module-icon module-icon-notes" />;
@@ -16,8 +28,14 @@ function ModuleIcon({ id }: { id: ModuleId | "weather" }) {
       return <GiftIcon size={17} className="module-icon module-icon-giveaways" />;
     case "focus":
       return <TimerIcon size={17} className="module-icon module-icon-focus" />;
-    case "weather":
-      return <CloudIcon size={17} className="module-icon module-icon-planned" />;
+    case "reminders":
+      return <BellIcon size={17} className="module-icon module-icon-planned" />;
+    case "system":
+      return <ActivityIcon size={17} className="module-icon module-icon-planned" />;
+    case "media":
+      return <MusicIcon size={17} className="module-icon module-icon-planned" />;
+    case "tools":
+      return <WrenchIcon size={17} className="module-icon module-icon-planned" />;
   }
 }
 
@@ -62,22 +80,24 @@ export function ModuleSettings({ modules, onApplyModule }: ModuleSettingsProps) 
       </div>
 
       <h2>Próximos módulos</h2>
-      {PLANNED_MODULES.map((module, index) => (
-        <div
-          key={module.id}
-          className="module-planned"
-          data-index={String(MODULE_DEFINITIONS.length + index + 1).padStart(2, "0")}
-        >
-          <ModuleIcon id="weather" />
-          <span className="monitor-main">
-            <span className="monitor-label">
-              {module.name}
-              <span className="module-badge">planejado</span>
+      <div className="module-planned-list">
+        {PLANNED_MODULES.map((module, index) => (
+          <div
+            key={module.id}
+            className="module-planned"
+            data-index={String(MODULE_DEFINITIONS.length + index + 1).padStart(2, "0")}
+          >
+            <ModuleIcon id={module.id} />
+            <span className="monitor-main">
+              <span className="monitor-label">
+                <span>{module.name}</span>
+                <span className="module-badge">planejado</span>
+              </span>
+              <span className="monitor-size">{module.description}</span>
             </span>
-            <span className="monitor-size">{module.description}</span>
-          </span>
-        </div>
-      ))}
+          </div>
+        ))}
+      </div>
       <p className="note module-footnote">
         Novos módulos serão registrados aqui e poderão ser ligados sem reinstalar o app.
       </p>
