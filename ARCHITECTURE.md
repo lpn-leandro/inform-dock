@@ -167,6 +167,7 @@ instância existente e encerra o segundo processo.
 
 - [Guia técnico e configuração](docs/GUIDE.md)
 - [Próximas implementações (Roadmap)](docs/ROADMAP.md)
+- [Qualidade de código e débitos técnicos](docs/QUALITY.md)
 - [ADR 0001 — Armazenamento local-first](docs/adr/0001-local-first-storage.md)
 - [ADR 0002 — Frontend por features](docs/adr/0002-feature-sliced-frontend.md)
 - [ADR 0003 — Janela única com hover e atalho](docs/adr/0003-single-window-panel.md)

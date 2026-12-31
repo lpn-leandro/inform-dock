@@ -42,7 +42,7 @@ apps/desktop/               App Tauri (React + Rust)
 packages/                   Futuros pacotes compartilhados (domínio, UI, config)
 ```
 
-A arquitetura completa, as decisões e o roadmap estão em [`ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/adr`](adr) e [`docs/ROADMAP.md`](ROADMAP.md).
+A arquitetura completa, as decisões, o roadmap e o backlog de qualidade estão em [`ARCHITECTURE.md`](../ARCHITECTURE.md), [`docs/adr`](adr), [`docs/ROADMAP.md`](ROADMAP.md) e [`docs/QUALITY.md`](QUALITY.md).
 
 ## Detalhes da implementação (`apps/desktop/src-tauri/src`)
 

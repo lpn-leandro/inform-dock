@@ -57,6 +57,7 @@ Os instaladores serão gerados em `apps/desktop/src-tauri/target/release/bundle/
 
 - [Guia técnico, configuração e desenvolvimento](docs/GUIDE.md)
 - [Próximas implementações (Roadmap)](docs/ROADMAP.md)
+- [Qualidade de código e próximas tarefas técnicas](docs/QUALITY.md)
 - [Arquitetura do sistema](ARCHITECTURE.md) e [Decisões (ADRs)](docs/adr)
 - [Guia de contribuição](CONTRIBUTING.md)
 - [Processo de release e assinatura](docs/RELEASE.md)

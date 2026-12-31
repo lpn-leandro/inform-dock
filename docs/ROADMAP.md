@@ -3,10 +3,10 @@
 Este documento reúne os próximos módulos e melhorias de ciclo de vida planejados para o **InformDock**, com contratos técnicos, casos de borda e pré-requisitos verificados contra a arquitetura atual.
 
 - **Status do documento:** especificações de referência para implementação futura. Antes de iniciar cada item com impacto estrutural (especialmente o item 5 e a troca de dispositivo de áudio do item 3), registrar ou emendar o ADR correspondente em [`docs/adr/`](adr).
-- **Documentos relacionados:** [Visão geral](../README.md) · [Guia técnico e configuração](GUIDE.md) · [Arquitetura](../ARCHITECTURE.md) · [Processo de release](RELEASE.md).
+- **Documentos relacionados:** [Visão geral](../README.md) · [Guia técnico e configuração](GUIDE.md) · [Arquitetura](../ARCHITECTURE.md) · [Qualidade e débitos técnicos](QUALITY.md) · [Processo de release](RELEASE.md).
 - **Convenções do projeto:** arquitetura _local-first_ ([ADR 0001](adr/0001-local-first-storage.md)), suporte obrigatório aos temas **Editorial** (`editorial`) e **Vidro escuro** (`glass`), funcionamento nas quatro bordas (`left`/`right` e modos horizontais `top`/`bottom`) e cobertura de testes automatizados (`npm run check`, `npm run test:e2e`, `cargo test`).
 
-> **Ordem recomendada de execução:** implementar primeiro os **Pré-requisitos transversais** e o **Item 5** (padrão de primeira instalação, política de migração do `config.json`, hidratação sem disparo antecipado e escala da barra de abas). Os módulos 1–4 dependem diretamente dessas definições para evitar retrabalho em `config.rs`, `ModuleTabs.tsx` e testes.
+> **Ordem recomendada de execução:** resolver primeiro os bugs e refatorações estruturais priorizados em [Qualidade de Código (`docs/QUALITY.md`)](QUALITY.md) (especialmente **P0** e **P1**), seguidos pelos **Pré-requisitos transversais** e pelo **Item 5** (padrão de primeira instalação, política de migração do `config.json`, hidratação sem disparo antecipado e escala da barra de abas). Os módulos 1–4 dependem diretamente dessas definições para evitar retrabalho em `config.rs`, `db.rs`, `ModuleTabs.tsx` e testes.
 
 ---
 
