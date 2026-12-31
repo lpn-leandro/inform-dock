@@ -284,4 +284,21 @@ describe("SettingsScreen", () => {
 
     expect(handlers.onBack).toHaveBeenCalledOnce();
   });
+
+  it("permite configurar o intervalo de atualização automática na aba Grátis", async () => {
+    const user = userEvent.setup();
+    const onUpdateGiveawaysPrefs = vi.fn();
+    renderScreen({
+      giveawaysPrefs: { autoRefreshMinutes: 60 },
+      onUpdateGiveawaysPrefs,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Grátis" }));
+
+    const select = screen.getByRole("combobox", { name: "Intervalo de atualização" });
+    expect(select).toHaveValue("60");
+
+    await user.selectOptions(select, "30");
+    expect(onUpdateGiveawaysPrefs).toHaveBeenCalledWith({ autoRefreshMinutes: 30 });
+  });
 });

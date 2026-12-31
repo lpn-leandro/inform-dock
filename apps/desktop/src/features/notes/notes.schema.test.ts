@@ -22,11 +22,22 @@ describe("notes schema", () => {
 
   it("lê o envelope versionado sem marcar migração", () => {
     const raw = serializeNotes([
-      { id: "1", title: "uma", done: false, createdAt: 1, archived: true },
+      { id: "1", title: "uma", done: false, createdAt: 1, archived: true, position: 0 },
     ]);
     const result = parseNotes(raw);
     expect(result.migrated).toBe(false);
     expect(result.tasks[0].archived).toBe(true);
+    expect(result.tasks[0].position).toBe(0);
+  });
+
+  it("descarta notas com position inválida", () => {
+    const result = normalizeNotes([
+      { id: "1", title: "ok", done: false, createdAt: 1, position: 2 },
+      { id: "2", title: "negativa", done: false, createdAt: 1, position: -1 },
+      { id: "3", title: "decimal", done: false, createdAt: 1, position: 1.5 },
+    ]);
+    expect(result.tasks.map((task) => task.id)).toEqual(["1"]);
+    expect(result.discarded).toBe(2);
   });
 
   it("trata JSON corrompido como lista vazia", () => {

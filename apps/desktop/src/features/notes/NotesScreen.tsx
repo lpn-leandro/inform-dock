@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import type { PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { formatToday } from "../../shared/lib/date";
 import {
   ChecklistIcon,
@@ -19,6 +20,12 @@ import { MarkerPicker } from "./components/MarkerPicker";
 import { NoteRow } from "./components/NoteRow";
 import { getNoteStats, selectVisibleNotes } from "./notes.logic";
 import type { Filter, MarkerFilter, Sort, Task } from "./notes.types";
+import { useNoteDrag } from "./useNoteDrag";
+
+const HOLD_TO_DRAG_MS = 220;
+const HOLD_MOVE_TOLERANCE_PX = 6;
+const INTERACTIVE_TARGET_SELECTOR =
+  'button, input, textarea, select, a, label, [role="button"], [role="checkbox"], [contenteditable="true"]';
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: "all", label: "Todas" },
@@ -42,6 +49,7 @@ type NotesScreenProps = {
   storageDegraded: boolean;
   shortcut?: ShortcutChoice;
   onAddNote: (title: string) => void;
+  onMoveNote?: (sourceId: string, targetId: string) => void;
   onToggleNote: (id: string) => void;
   onRemoveNotes: (ids: Set<string>) => void;
   onSetDone: (ids: Set<string>, done: boolean) => void;
@@ -71,6 +79,7 @@ export function NotesScreen({
   storageDegraded,
   shortcut,
   onAddNote,
+  onMoveNote,
   onToggleNote,
   onRemoveNotes,
   onSetDone,
@@ -96,6 +105,15 @@ export function NotesScreen({
   const [markerPicker, setMarkerPicker] = useState<MarkerPickerState>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
   const [draft, setDraft] = useState("");
+  const listRef = useRef<HTMLUListElement>(null);
+  const holdCleanupRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    return () => {
+      holdCleanupRef.current?.();
+      holdCleanupRef.current = null;
+    };
+  }, []);
 
   useEffect(() => {
     if (!open) {
@@ -115,6 +133,10 @@ export function NotesScreen({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
       event.preventDefault();
+      if (holdCleanupRef.current) {
+        holdCleanupRef.current();
+        return;
+      }
       if (markerPicker) {
         setMarkerPicker(null);
         return;
@@ -134,6 +156,109 @@ export function NotesScreen({
     () => selectVisibleNotes(tasks, filter, markerFilter, sort, search, markersById),
     [tasks, filter, markerFilter, sort, search, markersById],
   );
+
+  const canReorder = Boolean(onMoveNote) && visible.length > 1;
+
+  const performMove = useCallback(
+    (sourceId: string, targetId: string) => {
+      if (!onMoveNote || sourceId === targetId) return;
+      const sourceTask = tasks.find((task) => task.id === sourceId);
+      const targetTask = tasks.find((task) => task.id === targetId);
+      if (
+        sort === "recent" ||
+        sort === "oldest" ||
+        sort === "alpha" ||
+        (sort === "open-first" && sourceTask && targetTask && sourceTask.done !== targetTask.done)
+      ) {
+        setSort("manual");
+      }
+      onMoveNote(sourceId, targetId);
+    },
+    [onMoveNote, tasks, sort],
+  );
+  const performMoveRef = useRef(performMove);
+  performMoveRef.current = performMove;
+
+  const moveNoteUp = useCallback(
+    (id: string) => {
+      const index = visible.findIndex((task) => task.id === id);
+      if (index <= 0) return;
+      performMove(id, visible[index - 1].id);
+    },
+    [visible, performMove],
+  );
+
+  const moveNoteDown = useCallback(
+    (id: string) => {
+      const index = visible.findIndex((task) => task.id === id);
+      if (index === -1 || index >= visible.length - 1) return;
+      performMove(id, visible[index + 1].id);
+    },
+    [visible, performMove],
+  );
+
+  const drag = useNoteDrag({
+    listRef,
+    onCommit: (sourceId, targetId) => performMoveRef.current(sourceId, targetId),
+  });
+  const { start: startDrag, draggingId } = drag;
+
+  const handleDragHandlePointerDown = useCallback(
+    (sourceId: string, event: ReactPointerEvent<HTMLButtonElement>) => {
+      if (event.button !== 0 || !onMoveNote) return;
+      event.preventDefault();
+      event.stopPropagation();
+      holdCleanupRef.current?.();
+      startDrag(sourceId, event.clientX, event.clientY);
+    },
+    [onMoveNote, startDrag],
+  );
+
+  const handleCardPointerDown = useCallback(
+    (sourceId: string, event: ReactPointerEvent<HTMLLIElement>) => {
+      if (event.button !== 0 || !onMoveNote) return;
+      const target = event.target instanceof Element ? event.target : null;
+      if (target?.closest(INTERACTIVE_TARGET_SELECTOR)) return;
+
+      holdCleanupRef.current?.();
+      const card = event.currentTarget;
+      const startX = event.clientX;
+      const startY = event.clientY;
+      let lastX = startX;
+      let lastY = startY;
+      let holdTimer: number | null = null;
+      card.dataset.pressing = "true";
+
+      const cancelHold = () => {
+        if (holdTimer !== null) window.clearTimeout(holdTimer);
+        holdTimer = null;
+        delete card.dataset.pressing;
+        window.removeEventListener("pointermove", handlePointerMove);
+        window.removeEventListener("pointerup", cancelHold);
+        window.removeEventListener("pointercancel", cancelHold);
+        if (holdCleanupRef.current === cancelHold) holdCleanupRef.current = null;
+      };
+
+      const handlePointerMove = (moveEvent: PointerEvent) => {
+        lastX = moveEvent.clientX;
+        lastY = moveEvent.clientY;
+        if (Math.hypot(lastX - startX, lastY - startY) > HOLD_MOVE_TOLERANCE_PX) cancelHold();
+      };
+
+      holdTimer = window.setTimeout(() => {
+        holdTimer = null;
+        cancelHold();
+        startDrag(sourceId, lastX, lastY);
+      }, HOLD_TO_DRAG_MS);
+
+      window.addEventListener("pointermove", handlePointerMove);
+      window.addEventListener("pointerup", cancelHold);
+      window.addEventListener("pointercancel", cancelHold);
+      holdCleanupRef.current = cancelHold;
+    },
+    [onMoveNote, startDrag],
+  );
+
   const selectedTasks = useMemo(
     () => tasks.filter((task) => selected.has(task.id)),
     [tasks, selected],
@@ -451,7 +576,7 @@ export function NotesScreen({
         </div>
       )}
 
-      <ul className="list">
+      <ul className="list" ref={listRef} data-dragging={draggingId ? "true" : undefined}>
         {!hydrated ? (
           <li className="empty">
             <span className="empty-ring" />
@@ -487,6 +612,14 @@ export function NotesScreen({
               marker={task.markerId ? markersById.get(task.markerId) : undefined}
               selected={selected.has(task.id)}
               showSelect={selectMode || selectedCount > 0}
+              canMove={canReorder}
+              canMoveUp={canReorder && index > 0}
+              canMoveDown={canReorder && index < visible.length - 1}
+              dragging={draggingId === task.id}
+              onMoveUp={moveNoteUp}
+              onMoveDown={moveNoteDown}
+              onDragHandlePointerDown={handleDragHandlePointerDown}
+              onCardPointerDown={handleCardPointerDown}
               onToggleSelect={toggleSelect}
               onToggleDone={onToggleNote}
               onToggleArchive={toggleArchive}

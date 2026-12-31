@@ -7,6 +7,7 @@ import {
   sortGiveaways,
   toggleClaimed as toggleInSet,
 } from "./giveaways.logic";
+import { DEFAULT_GIVEAWAYS_PREFS, type GiveawaysRefreshInterval } from "./giveaways.prefs";
 import { loadClaimed, loadSeen, saveClaimed, saveSeen } from "./giveaways.storage";
 import type { Giveaway, GiveawaysPhase } from "./giveaways.types";
 
@@ -31,7 +32,10 @@ function errorMessage(error: unknown): string {
   return "Não foi possível buscar as ofertas.";
 }
 
-export function useGiveaways(enabled: boolean): GiveawaysController {
+export function useGiveaways(
+  enabled: boolean,
+  autoRefreshMinutes: GiveawaysRefreshInterval = DEFAULT_GIVEAWAYS_PREFS.autoRefreshMinutes,
+): GiveawaysController {
   const [items, setItems] = useState<Giveaway[]>([]);
   const [phase, setPhase] = useState<GiveawaysPhase>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +47,7 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
   const itemsRef = useRef(items);
   const claimedRef = useRef(claimed);
   const seenRef = useRef(seen);
+  const loadingRef = useRef(false);
   const requestIdRef = useRef(0);
 
   useEffect(() => {
@@ -87,12 +92,14 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
 
   const load = useCallback(() => {
     const requestId = ++requestIdRef.current;
+    loadingRef.current = true;
     setPhase("loading");
     setError(null);
     giveawaysApi
       .fetch()
       .then((payload) => {
         if (requestId !== requestIdRef.current) return;
+        loadingRef.current = false;
         const sorted = sortGiveaways(payload.items);
         itemsRef.current = sorted;
         setItems(sorted);
@@ -111,6 +118,7 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
       })
       .catch((fetchError: unknown) => {
         if (requestId !== requestIdRef.current) return;
+        loadingRef.current = false;
         logger.warn("Falha ao buscar ofertas grátis.", fetchError);
         setError(errorMessage(fetchError));
         setPhase("error");
@@ -121,6 +129,14 @@ export function useGiveaways(enabled: boolean): GiveawaysController {
     if (!enabled || phase !== "idle") return;
     load();
   }, [enabled, phase, load]);
+
+  useEffect(() => {
+    if (!enabled || autoRefreshMinutes <= 0) return;
+    const timer = window.setInterval(() => {
+      if (!loadingRef.current) load();
+    }, autoRefreshMinutes * 60_000);
+    return () => window.clearInterval(timer);
+  }, [enabled, autoRefreshMinutes, load]);
 
   const toggleClaimed = useCallback((id: string) => {
     const wasClaimed = claimedRef.current.has(id);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getNoteStats, selectVisibleNotes } from "./notes.logic";
+import { getNoteStats, reorderNotes, selectVisibleNotes } from "./notes.logic";
 import type { Task } from "./notes.types";
 
 const tasks: Task[] = [
@@ -50,6 +50,52 @@ describe("selectVisibleNotes", () => {
     const before = tasks.map((task) => task.id);
     selectVisibleNotes(tasks, "all", "all", "alpha");
     expect(tasks.map((task) => task.id)).toEqual(before);
+  });
+
+  it("respeita position na ordenação open-first e manual", () => {
+    const positioned: Task[] = [
+      { id: "a", title: "A", done: false, createdAt: 30, position: 2 },
+      { id: "b", title: "B", done: true, createdAt: 20, position: 0 },
+      { id: "c", title: "C", done: false, createdAt: 10, position: 1 },
+    ];
+    expect(
+      selectVisibleNotes(positioned, "all", "all", "open-first").map((task) => task.id),
+    ).toEqual(["c", "a", "b"]);
+    expect(selectVisibleNotes(positioned, "all", "all", "manual").map((task) => task.id)).toEqual([
+      "b",
+      "c",
+      "a",
+    ]);
+  });
+});
+
+describe("reorderNotes", () => {
+  it("move uma nota para cima e para baixo renumerando as posições", () => {
+    const list: Task[] = [
+      { id: "a", title: "A", done: false, createdAt: 30 },
+      { id: "b", title: "B", done: false, createdAt: 20 },
+      { id: "c", title: "C", done: false, createdAt: 10 },
+    ];
+
+    const movedUp = reorderNotes(list, "c", "a");
+    expect(movedUp.map((task) => [task.id, task.position])).toEqual([
+      ["c", 0],
+      ["a", 1],
+      ["b", 2],
+    ]);
+
+    const movedDown = reorderNotes(movedUp, "c", "b");
+    expect(movedDown.map((task) => [task.id, task.position])).toEqual([
+      ["a", 0],
+      ["b", 1],
+      ["c", 2],
+    ]);
+  });
+
+  it("mantém a lista quando origem e destino são iguais ou inválidos", () => {
+    expect(reorderNotes(tasks, "1", "1")).toBe(tasks);
+    expect(reorderNotes(tasks, "missing", "1")).toBe(tasks);
+    expect(reorderNotes(tasks, "1", "missing")).toBe(tasks);
   });
 });
 

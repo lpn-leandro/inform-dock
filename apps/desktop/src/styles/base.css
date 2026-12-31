@@ -907,6 +907,140 @@ button {
   box-shadow: inset 2px 0 0 var(--primary);
 }
 
+.list[data-dragging="true"],
+.list[data-dragging="true"] * {
+  cursor: grabbing;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.list[data-dragging="true"] .task {
+  transition:
+    transform 220ms var(--ease-enter),
+    background var(--dur-state) var(--ease-state),
+    border-color var(--dur-state) var(--ease-state);
+  will-change: transform;
+}
+
+.task[data-pressing="true"] {
+  transform: scale(0.985);
+  transition:
+    transform 160ms var(--ease-enter),
+    background var(--dur-state) var(--ease-state);
+}
+
+/* Vaga tracejada deixada no lugar do card que está sendo arrastado */
+.task[data-dragging="true"] {
+  border: 1px dashed var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+  box-shadow: none;
+}
+
+.task[data-dragging="true"] > * {
+  visibility: hidden;
+}
+
+/* Card flutuante inclinado com borda de destaque e sombra elevada */
+.drag-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 50;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.drag-ghost[data-dropping="true"] {
+  transition: transform 200ms var(--ease-enter);
+}
+
+.drag-ghost-tilt {
+  will-change: transform;
+}
+
+.drag-ghost[data-dropping="true"] .drag-ghost-tilt {
+  transition: transform 200ms var(--ease-enter);
+}
+
+.drag-ghost .task {
+  margin: 0;
+  animation: none;
+  background: var(--surface-mid);
+  border: 1.5px solid #f05a3c;
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.62),
+    0 6px 16px rgba(0, 0, 0, 0.42);
+  transform: scale(1.02);
+  transition:
+    border-color 180ms ease-out,
+    box-shadow 200ms ease-out,
+    transform 200ms var(--ease-enter);
+}
+
+.drag-ghost[data-dropping="true"] .task {
+  border-color: var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+  transform: scale(1);
+}
+
+.drag-handle {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 20px;
+  margin-left: -4px;
+  flex: none;
+  color: var(--outline);
+  cursor: grab;
+  touch-action: none;
+  opacity: 0.6;
+  transition:
+    color var(--dur-state) var(--ease-state),
+    opacity var(--dur-state) var(--ease-state);
+}
+
+.drag-handle:hover,
+.drag-handle:focus-visible {
+  color: var(--primary);
+  opacity: 1;
+}
+
+.drag-handle:active {
+  cursor: grabbing;
+}
+
+.move-buttons {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  width: 18px;
+  height: 24px;
+}
+
+.move-button {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 12px;
+  color: var(--muted);
+  opacity: 0.65;
+  transition:
+    opacity var(--dur-state) var(--ease-state),
+    background var(--dur-state) var(--ease-state),
+    color var(--dur-state) var(--ease-state);
+}
+
+.move-button:not(:disabled):hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--primary);
+  opacity: 1;
+}
+
+.move-button:disabled {
+  opacity: 0.22;
+  cursor: default;
+}
+
 .task-head {
   display: flex;
   align-items: flex-start;
@@ -1340,6 +1474,7 @@ kbd {
 
 .settings[data-tab="general"] .settings-group:not([data-group="general"]),
 .settings[data-tab="notes"] .settings-group:not([data-group="notes"]),
+.settings[data-tab="giveaways"] .settings-group:not([data-group="giveaways"]),
 .settings[data-tab="modules"] .settings-group:not([data-group="modules"]) {
   display: none;
 }

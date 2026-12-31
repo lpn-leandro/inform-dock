@@ -13,6 +13,7 @@ import {
 } from "../../shared/storage/snapshot.repository";
 import { isMarkerNameTaken, markerSchema } from "../markers/markers.schema";
 import type { Marker } from "../markers/markers.types";
+import { compareByPosition, reorderNotes } from "./notes.logic";
 import { seedNotes } from "./notes.seed";
 import type { Task } from "./notes.types";
 
@@ -141,10 +142,29 @@ export function useNotesData() {
       const trimmed = title.trim();
       if (!trimmed) return;
       markDirty();
-      setTasks((current) => [
-        { id: crypto.randomUUID(), title: trimmed, done: false, createdAt: Date.now() },
-        ...current,
-      ]);
+      setTasks((current) => {
+        const created: Task = {
+          id: crypto.randomUUID(),
+          title: trimmed,
+          done: false,
+          createdAt: Date.now(),
+        };
+        const hasManualOrder = current.some((task) => task.position != null);
+        if (!hasManualOrder) return [created, ...current];
+        return [created, ...[...current].sort(compareByPosition)].map((task, index) => ({
+          ...task,
+          position: index,
+        }));
+      });
+    },
+    [markDirty],
+  );
+
+  const moveNote = useCallback(
+    (sourceId: string, targetId: string) => {
+      if (sourceId === targetId) return;
+      markDirty();
+      setTasks((current) => reorderNotes(current, sourceId, targetId));
     },
     [markDirty],
   );
@@ -342,6 +362,7 @@ export function useNotesData() {
     storageError,
     storageDegraded,
     addNote,
+    moveNote,
     toggleNote,
     removeNotes,
     setDone,

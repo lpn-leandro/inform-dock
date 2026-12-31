@@ -306,6 +306,34 @@ export function ChevronDownIcon({ size = 15, className }: IconProps) {
   );
 }
 
+export function ChevronUpIcon({ size = 15, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M18 15l-6-6-6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function GripVerticalIcon({ size = 14, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="9" cy="6" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="6" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="18" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="18" r="1.4" fill="currentColor" />
+    </Svg>
+  );
+}
+
 export function DesktopIcon({ size = 15, className }: IconProps) {
   return (
     <Svg size={size} className={className}>

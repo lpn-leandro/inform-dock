@@ -413,6 +413,26 @@
   box-shadow: none;
 }
 
+.shell[data-theme="glass"] .task[data-dragging="true"] {
+  border: 1px dashed var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.025);
+}
+
+.shell[data-theme="glass"] .drag-ghost .task {
+  border: 1.5px solid #f05a3c;
+  border-radius: 12px;
+  background: var(--surface-mid);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.62),
+    0 6px 16px rgba(0, 0, 0, 0.42);
+}
+
+.shell[data-theme="glass"] .drag-ghost[data-dropping="true"] .task {
+  border-color: var(--line);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.28);
+}
+
 .shell[data-theme="glass"] .task-index {
   display: none;
 }
@@ -529,7 +549,9 @@
 
 .shell[data-theme="glass"] .archive-button,
 .shell[data-theme="glass"] .tag-button,
-.shell[data-theme="glass"] .remove {
+.shell[data-theme="glass"] .remove,
+.shell[data-theme="glass"] .move-button,
+.shell[data-theme="glass"] .drag-handle {
   border-radius: 6px;
 }
 
