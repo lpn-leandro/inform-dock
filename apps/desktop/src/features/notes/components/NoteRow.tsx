@@ -1,5 +1,15 @@
+import type { PointerEvent as ReactPointerEvent } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ArchiveIcon, CheckIcon, CloseIcon, PencilIcon, TagIcon } from "../../../shared/ui/icons";
+import {
+  ArchiveIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  ChevronUpIcon,
+  CloseIcon,
+  GripVerticalIcon,
+  PencilIcon,
+  TagIcon,
+} from "../../../shared/ui/icons";
 import type { Marker } from "../../markers/markers.types";
 import type { Task } from "../notes.types";
 
@@ -13,6 +23,14 @@ type NoteRowProps = {
   marker?: Marker;
   selected: boolean;
   showSelect: boolean;
+  canMove?: boolean;
+  canMoveUp?: boolean;
+  canMoveDown?: boolean;
+  dragging?: boolean;
+  onMoveUp?: (id: string) => void;
+  onMoveDown?: (id: string) => void;
+  onDragHandlePointerDown?: (id: string, event: ReactPointerEvent<HTMLButtonElement>) => void;
+  onCardPointerDown?: (id: string, event: ReactPointerEvent<HTMLLIElement>) => void;
   onToggleSelect: (id: string) => void;
   onToggleDone: (id: string) => void;
   onToggleArchive: (id: string) => void;
@@ -34,6 +52,14 @@ export function NoteRow({
   marker,
   selected,
   showSelect,
+  canMove = false,
+  canMoveUp = false,
+  canMoveDown = false,
+  dragging = false,
+  onMoveUp,
+  onMoveDown,
+  onDragHandlePointerDown,
+  onCardPointerDown,
   onToggleSelect,
   onToggleDone,
   onToggleArchive,
@@ -166,13 +192,39 @@ export function NoteRow({
   return (
     <li
       className="task"
+      data-note-id={task.id}
       data-done={task.done}
       data-selected={selected}
       data-archived={task.archived === true}
       data-has-heading={hasHeading || editingHeading}
+      data-dragging={dragging || undefined}
+      onPointerDown={(event) => {
+        if (!canMove || editingHeading || editingBody) return;
+        onCardPointerDown?.(task.id, event);
+      }}
     >
       <div className="task-head">
         <div className="task-lead">
+          {canMove && (
+            <button
+              className="drag-handle"
+              type="button"
+              title="Arraste para mover (ou use as setas ↑/↓)"
+              aria-label="Arrastar para mover nota"
+              onPointerDown={(event) => onDragHandlePointerDown?.(task.id, event)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowUp" && canMoveUp) {
+                  event.preventDefault();
+                  onMoveUp?.(task.id);
+                } else if (event.key === "ArrowDown" && canMoveDown) {
+                  event.preventDefault();
+                  onMoveDown?.(task.id);
+                }
+              }}
+            >
+              <GripVerticalIcon size={12} />
+            </button>
+          )}
           {showSelect && (
             // biome-ignore lint/a11y/useSemanticElements: checkbox estilizado como botão para manter o visual do painel
             <button
@@ -252,6 +304,30 @@ export function NoteRow({
         </div>
 
         <div className="task-actions">
+          {canMove && !editingHeading && (
+            <div className="move-buttons">
+              <button
+                className="move-button"
+                type="button"
+                title="Mover para cima"
+                aria-label="Mover nota para cima"
+                disabled={!canMoveUp}
+                onClick={() => onMoveUp?.(task.id)}
+              >
+                <ChevronUpIcon size={11} />
+              </button>
+              <button
+                className="move-button"
+                type="button"
+                title="Mover para baixo"
+                aria-label="Mover nota para baixo"
+                disabled={!canMoveDown}
+                onClick={() => onMoveDown?.(task.id)}
+              >
+                <ChevronDownIcon size={11} />
+              </button>
+            </div>
+          )}
           {!editingHeading && (
             <button
               className="tag-button"

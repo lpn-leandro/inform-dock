@@ -3,6 +3,11 @@ import { useCallback, useEffect, useState } from "react";
 import { FocusScreen } from "./features/focus/FocusScreen";
 import { useFocusTimer } from "./features/focus/useFocusTimer";
 import { GiveawaysScreen } from "./features/giveaways/GiveawaysScreen";
+import {
+  type GiveawaysPrefs,
+  loadGiveawaysPrefs,
+  saveGiveawaysPrefs,
+} from "./features/giveaways/giveaways.prefs";
 import { useGiveaways } from "./features/giveaways/useGiveaways";
 import { ModuleDisabledScreen } from "./features/modules/ModuleDisabledScreen";
 import { isModuleEnabled, MODULE_DEFINITIONS } from "./features/modules/modules.registry";
@@ -26,6 +31,7 @@ export default function App() {
   const [view, setView] = useState<View>("notes");
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const [notesPrefs, setNotesPrefs] = useState<NotesPrefs>(() => loadNotesPrefs());
+  const [giveawaysPrefs, setGiveawaysPrefs] = useState<GiveawaysPrefs>(() => loadGiveawaysPrefs());
   const modules = panel.settings?.modules;
   const notesEnabled = isModuleEnabled(modules, "notes");
   const giveawaysEnabled = isModuleEnabled(modules, "giveaways");
@@ -42,7 +48,7 @@ export default function App() {
   }, [focusEnabled, openPanel]);
 
   const focus = useFocusTimer({ onPhaseComplete: handleFocusPhaseComplete });
-  const giveaways = useGiveaways(giveawaysEnabled);
+  const giveaways = useGiveaways(giveawaysEnabled, giveawaysPrefs.autoRefreshMinutes);
   const { pause: pauseFocus } = focus;
 
   useEffect(() => {
@@ -83,6 +89,14 @@ export default function App() {
     setNotesPrefs((current) => {
       const next = { ...current, ...patch };
       saveNotesPrefs(next);
+      return next;
+    });
+  }, []);
+
+  const updateGiveawaysPrefs = useCallback((patch: Partial<GiveawaysPrefs>) => {
+    setGiveawaysPrefs((current) => {
+      const next = { ...current, ...patch };
+      saveGiveawaysPrefs(next);
       return next;
     });
   }, []);
@@ -141,6 +155,7 @@ export default function App() {
               storageError={notes.storageError}
               storageDegraded={notes.storageDegraded}
               onAddNote={notes.addNote}
+              onMoveNote={notes.moveNote}
               onToggleNote={notes.toggleNote}
               onRemoveNotes={notes.removeNotes}
               onSetDone={notes.setDone}
@@ -235,6 +250,8 @@ export default function App() {
             onRemoveMarker={notes.removeMarker}
             notesPrefs={notesPrefs}
             onUpdateNotesPrefs={updateNotesPrefs}
+            giveawaysPrefs={giveawaysPrefs}
+            onUpdateGiveawaysPrefs={updateGiveawaysPrefs}
             onExportData={notes.exportData}
             onImportData={notes.importData}
             onRestoreData={notes.restoreData}

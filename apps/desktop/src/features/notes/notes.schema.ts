@@ -11,6 +11,7 @@ export const taskSchema = z.object({
   createdAt: z.number().finite().nonnegative(),
   markerId: z.string().min(1).nullable().optional(),
   archived: z.boolean().optional(),
+  position: z.number().int().finite().nonnegative().nullable().optional(),
 });
 
 const notesEnvelopeSchema = z.object({

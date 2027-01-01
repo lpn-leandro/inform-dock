@@ -12,6 +12,7 @@ type FilterControlsProps = {
 
 const SORTS: { id: Sort; label: string }[] = [
   { id: "open-first", label: "Abertas primeiro" },
+  { id: "manual", label: "Ordem manual" },
   { id: "recent", label: "Mais recentes" },
   { id: "oldest", label: "Mais antigas" },
   { id: "alpha", label: "A–Z" },

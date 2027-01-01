@@ -53,6 +53,9 @@ Os comandos da raiz (`npm run dev`, `npm run check`, `npm run tauri build`) dele
 
 ## Frontend
 
+- `apps/desktop/src/features/focus`: timer Pomodoro com ciclos configuráveis (`15/3`, `25/5`,
+  `50/10`, `90/20`), aviso sonoro (`focus.sound`), contador de sessões e abertura automática do
+  painel ao concluir cada fase (`useFocusTimer`, `focus.logic`, `FocusScreen`).
 - `apps/desktop/src/features/giveaways`: ofertas gratuitas agregadas da Epic e do GamerPower,
   filtro de resgatados e abertura do link no navegador (`useGiveaways`, `giveaways.api`,
   `giveaways.logic`, `giveaways.storage`).
@@ -160,17 +163,20 @@ Os artefatos assinados são gerados por `npm run release`, que ativa
 O app usa `tauri-plugin-single-instance`: abrir o executável de novo alterna o painel da
 instância existente e encerra o segundo processo.
 
-## Decisões
+## Decisões e documentos relacionados
 
-- [ADR 0001 — Armazenamento local-first](adr/0001-local-first-storage.md)
-- [ADR 0002 — Frontend por features](adr/0002-feature-sliced-frontend.md)
-- [ADR 0003 — Janela única com hover e atalho](adr/0003-single-window-panel.md)
-- [ADR 0004 — Instância única, migrações e backup](adr/0004-single-instance-and-backup.md)
-- [ADR 0005 — Módulos ativáveis](adr/0005-modulos-ativaveis.md)
-- [ADR 0006 — Atualizações](adr/0006-atualizacoes.md)
-- [ADR 0007 — Ofertas grátis](adr/0007-ofertas-gratis.md)
-- [ADR 0008 — Núcleo compartilhado e cascas por plataforma](adr/0008-multiplataforma.md)
-- [ADR 0009 — Primitivas de UI e seções coesas](adr/0009-primitivas-e-secoes.md)
+- [Guia técnico e configuração](docs/GUIDE.md)
+- [Próximas implementações (Roadmap)](docs/ROADMAP.md)
+- [Qualidade de código e débitos técnicos](docs/QUALITY.md)
+- [ADR 0001 — Armazenamento local-first](docs/adr/0001-local-first-storage.md)
+- [ADR 0002 — Frontend por features](docs/adr/0002-feature-sliced-frontend.md)
+- [ADR 0003 — Janela única com hover e atalho](docs/adr/0003-single-window-panel.md)
+- [ADR 0004 — Instância única, migrações e backup](docs/adr/0004-single-instance-and-backup.md)
+- [ADR 0005 — Módulos ativáveis](docs/adr/0005-modulos-ativaveis.md)
+- [ADR 0006 — Atualizações](docs/adr/0006-atualizacoes.md)
+- [ADR 0007 — Ofertas grátis](docs/adr/0007-ofertas-gratis.md)
+- [ADR 0008 — Núcleo compartilhado e cascas por plataforma](docs/adr/0008-multiplataforma.md)
+- [ADR 0009 — Primitivas de UI e seções coesas](docs/adr/0009-primitivas-e-secoes.md)
 
 ## Acessibilidade
 

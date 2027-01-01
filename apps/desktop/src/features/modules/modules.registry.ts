@@ -1,4 +1,9 @@
-import type { ModuleDefinition, ModuleId, ModuleSettings } from "./modules.types";
+import type {
+  ModuleDefinition,
+  ModuleId,
+  ModuleSettings,
+  PlannedModuleDefinition,
+} from "./modules.types";
 
 /** Módulos implementados que podem ser ligados/desligados pelo usuário. */
 export const MODULE_DEFINITIONS: ModuleDefinition[] = [
@@ -20,11 +25,26 @@ export const MODULE_DEFINITIONS: ModuleDefinition[] = [
 ];
 
 /** Módulos planejados: aparecem na configuração, mas ainda não podem ser ativados. */
-export const PLANNED_MODULES = [
+export const PLANNED_MODULES: PlannedModuleDefinition[] = [
   {
-    id: "weather",
-    name: "Clima",
-    description: "Previsão do tempo para a cidade escolhida.",
+    id: "reminders",
+    name: "Lembretes & Prazos",
+    description: "Lembretes com hora marcada, contagens regressivas e aviso automático.",
+  },
+  {
+    id: "system",
+    name: "Monitor do Sistema",
+    description: "CPU, RAM, disco, GPU, rede e principais processos em tempo real.",
+  },
+  {
+    id: "media",
+    name: "Mídia & Áudio",
+    description: "Controles de reprodução, volume e troca rápida de saída de áudio.",
+  },
+  {
+    id: "tools",
+    name: "Utilitários",
+    description: "JSON, Base64/JWT, cores, UUID/senhas, timestamp Unix e fusos.",
   },
 ];
 

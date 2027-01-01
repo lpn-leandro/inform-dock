@@ -6,11 +6,12 @@ export type Task = {
   createdAt: number;
   markerId?: string | null;
   archived?: boolean;
+  position?: number | null;
 };
 
 export type Filter = "all" | "open" | "done" | "archived";
 
-export type Sort = "open-first" | "recent" | "oldest" | "alpha";
+export type Sort = "open-first" | "manual" | "recent" | "oldest" | "alpha";
 
 /** "all" | "none" (sem marcador) | id do marcador */
 export type MarkerFilter = "all" | "none" | (string & {});

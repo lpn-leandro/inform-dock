@@ -3,6 +3,7 @@ import type { StorageDiagnostics } from "../../shared/storage/snapshot.repositor
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "../../shared/ui/icons";
 import { PanelFooter } from "../../shared/ui/PanelFooter";
 import { IconButton } from "../../shared/ui/primitives/IconButton";
+import type { GiveawaysPrefs } from "../giveaways/giveaways.prefs";
 import type { Marker } from "../markers/markers.types";
 import type { ModuleId } from "../modules/modules.types";
 import type { NotesPrefs } from "../notes/notes.prefs";
@@ -10,6 +11,7 @@ import type { ImportResult, MarkerMutationResult, RestoreResult } from "../notes
 import type { UpdatesController } from "../updates/useUpdates";
 import { AppearanceSettings } from "./sections/AppearanceSettings";
 import { DataSettings } from "./sections/DataSettings";
+import { GiveawaysSettings } from "./sections/GiveawaysSettings";
 import { MarkerSettings } from "./sections/MarkerSettings";
 import { ModuleSettings } from "./sections/ModuleSettings";
 import { PlacementSettings } from "./sections/PlacementSettings";
@@ -50,6 +52,8 @@ type SettingsScreenProps = {
   onRemoveMarker: (id: string) => void;
   notesPrefs?: NotesPrefs;
   onUpdateNotesPrefs?: (patch: Partial<NotesPrefs>) => void;
+  giveawaysPrefs?: GiveawaysPrefs;
+  onUpdateGiveawaysPrefs?: (patch: Partial<GiveawaysPrefs>) => void;
   onExportData: () => Promise<string | null>;
   onImportData: () => Promise<ImportResult | null>;
   onRestoreData: () => Promise<RestoreResult | null>;
@@ -93,6 +97,8 @@ export function SettingsScreen({
   onRemoveMarker,
   notesPrefs,
   onUpdateNotesPrefs,
+  giveawaysPrefs,
+  onUpdateGiveawaysPrefs,
   onExportData,
   onImportData,
   onRestoreData,
@@ -243,6 +249,16 @@ export function SettingsScreen({
                 prefs={notesPrefs}
                 onUpdatePrefs={onUpdateNotesPrefs}
               />
+            </div>
+          </div>
+        </div>
+
+        <div className="settings-group" data-group="giveaways">
+          <div className="settings-card settings-card-static">
+            <div className="settings-card-body">
+              {giveawaysPrefs && onUpdateGiveawaysPrefs && (
+                <GiveawaysSettings prefs={giveawaysPrefs} onUpdatePrefs={onUpdateGiveawaysPrefs} />
+              )}
             </div>
           </div>
         </div>

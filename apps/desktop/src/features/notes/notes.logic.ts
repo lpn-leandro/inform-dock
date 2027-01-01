@@ -7,6 +7,35 @@ export type NoteStats = {
   percent: number;
 };
 
+export function compareByPosition(a: Task, b: Task): number {
+  const aPos = a.position;
+  const bPos = b.position;
+  if (aPos != null && bPos != null) {
+    if (aPos !== bPos) return aPos - bPos;
+  } else if (aPos != null) {
+    return -1;
+  } else if (bPos != null) {
+    return 1;
+  }
+  return b.createdAt - a.createdAt;
+}
+
+/**
+ * Move a nota `sourceId` para a posição de `targetId` na ordem manual
+ * e renumera as posições para inteiros contíguos a partir de 0.
+ */
+export function reorderNotes(tasks: Task[], sourceId: string, targetId: string): Task[] {
+  if (sourceId === targetId) return tasks;
+  const ordered = [...tasks].sort(compareByPosition);
+  const sourceIndex = ordered.findIndex((task) => task.id === sourceId);
+  const targetIndex = ordered.findIndex((task) => task.id === targetId);
+  if (sourceIndex === -1 || targetIndex === -1 || sourceIndex === targetIndex) return tasks;
+
+  const [moved] = ordered.splice(sourceIndex, 1);
+  ordered.splice(targetIndex, 0, moved);
+  return ordered.map((task, index) => ({ ...task, position: index }));
+}
+
 export function getNoteStats(tasks: Task[]): NoteStats {
   const active = tasks.filter((task) => !task.archived);
   const done = active.filter((task) => task.done).length;
@@ -52,6 +81,8 @@ export function selectVisibleNotes(
 
   return [...list].sort((a, b) => {
     switch (sort) {
+      case "manual":
+        return compareByPosition(a, b);
       case "recent":
         return b.createdAt - a.createdAt;
       case "oldest":
@@ -59,7 +90,7 @@ export function selectVisibleNotes(
       case "alpha":
         return (a.heading?.trim() || a.title).localeCompare(b.heading?.trim() || b.title, "pt-BR");
       default:
-        return Number(a.done) - Number(b.done) || b.createdAt - a.createdAt;
+        return Number(a.done) - Number(b.done) || compareByPosition(a, b);
     }
   });
 }

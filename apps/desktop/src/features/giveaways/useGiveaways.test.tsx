@@ -104,4 +104,42 @@ describe("useGiveaways", () => {
 
     expect(openMock).toHaveBeenCalledWith("https://store.epicgames.com/pt-BR/p/zi");
   });
+
+  it("atualiza automaticamente no intervalo configurado", async () => {
+    vi.useFakeTimers();
+    try {
+      renderHook(() => useGiveaways(true, 15));
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(15 * 60_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("não agenda atualização automática quando o intervalo é 0", async () => {
+    vi.useFakeTimers();
+    try {
+      renderHook(() => useGiveaways(true, 0));
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(60 * 60_000);
+      });
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

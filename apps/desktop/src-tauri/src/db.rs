@@ -12,7 +12,7 @@ use tracing::warn;
 use crate::error::{AppError, AppResult};
 
 /// Versão atual do schema. Cada item de `MIGRATIONS` corresponde a uma versão.
-const SCHEMA_VERSION: i64 = 2;
+const SCHEMA_VERSION: i64 = 3;
 
 const MIGRATIONS: &[&str] = &[
     "
@@ -36,6 +36,9 @@ CREATE TABLE IF NOT EXISTS markers (
 ",
     "
 ALTER TABLE notes ADD COLUMN heading TEXT;
+",
+    "
+ALTER TABLE notes ADD COLUMN position INTEGER;
 ",
 ];
 
@@ -78,6 +81,8 @@ pub struct StoredNote {
     pub marker_id: Option<String>,
     #[serde(default)]
     pub archived: bool,
+    #[serde(default)]
+    pub position: Option<i64>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -376,7 +381,7 @@ fn load_inner(app: &AppHandle) -> AppResult<LoadedSnapshot> {
         .unwrap_or(false);
 
     let mut note_stmt = connection.prepare(
-        "SELECT id, title, heading, done, created_at, marker_id, archived FROM notes ORDER BY created_at DESC",
+        "SELECT id, title, heading, done, created_at, marker_id, archived, position FROM notes ORDER BY COALESCE(position, 9223372036854775807) ASC, created_at DESC",
     )?;
     let notes = note_stmt
         .query_map([], |row| {
@@ -388,6 +393,7 @@ fn load_inner(app: &AppHandle) -> AppResult<LoadedSnapshot> {
                 created_at: row.get(4)?,
                 marker_id: row.get(5)?,
                 archived: row.get::<_, i64>(6)? != 0,
+                position: row.get(7)?,
             })
         })?
         .collect::<Result<Vec<_>, _>>()?;
@@ -443,7 +449,7 @@ fn write_snapshot_with_claims(
 
     {
         let mut note_stmt = transaction.prepare(
-            "INSERT INTO notes (id, title, heading, done, created_at, marker_id, archived) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT INTO notes (id, title, heading, done, created_at, marker_id, archived, position) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
         )?;
         for note in &snapshot.notes {
             note_stmt.execute(params![
@@ -454,6 +460,7 @@ fn write_snapshot_with_claims(
                 note.created_at,
                 note.marker_id,
                 note.archived as i64,
+                note.position,
             ])?;
         }
     }
@@ -589,6 +596,11 @@ fn sanitize_backup(backup: BackupSnapshot) -> AppResult<SanitizedBackup> {
         if note.created_at < 0 {
             return Err(AppError::Storage(format!(
                 "backup contém nota com data inválida: {id}"
+            )));
+        }
+        if note.position.is_some_and(|pos| pos < 0) {
+            return Err(AppError::Storage(format!(
+                "backup contém nota com posição inválida: {id}"
             )));
         }
         note.marker_id = note
@@ -937,6 +949,7 @@ mod tests {
                     created_at: 1,
                     marker_id: None,
                     archived: false,
+                    position: Some(0),
                 }],
                 markers: vec![],
             },
@@ -954,6 +967,7 @@ mod tests {
                     created_at: 2,
                     marker_id: None,
                     archived: true,
+                    position: Some(1),
                 }],
                 markers: vec![],
             },
@@ -982,6 +996,7 @@ mod tests {
                 created_at: 1,
                 marker_id: Some("missing".into()),
                 archived: false,
+                position: Some(2),
             }],
             markers: vec![],
             claims: vec![],
@@ -993,6 +1008,7 @@ mod tests {
             Some("Título")
         );
         assert_eq!(snapshot.snapshot.notes[0].marker_id, None);
+        assert_eq!(snapshot.snapshot.notes[0].position, Some(2));
 
         let duplicate = BackupSnapshot {
             version: 1,
@@ -1005,6 +1021,7 @@ mod tests {
                     created_at: 1,
                     marker_id: None,
                     archived: false,
+                    position: None,
                 },
                 StoredNote {
                     id: "n1".into(),
@@ -1014,6 +1031,7 @@ mod tests {
                     created_at: 2,
                     marker_id: None,
                     archived: false,
+                    position: None,
                 },
             ],
             markers: vec![],
@@ -1076,5 +1094,88 @@ mod tests {
             claims: vec![],
         };
         assert!(sanitize_backup(backup).is_err());
+    }
+
+    #[test]
+    fn rejects_negative_note_position() {
+        let backup = BackupSnapshot {
+            version: 1,
+            notes: vec![StoredNote {
+                id: "n1".into(),
+                title: "nota".into(),
+                heading: None,
+                done: false,
+                created_at: 1,
+                marker_id: None,
+                archived: false,
+                position: Some(-1),
+            }],
+            markers: vec![],
+            claims: vec![],
+        };
+        assert!(sanitize_backup(backup).is_err());
+    }
+
+    #[test]
+    fn migrates_from_v2_and_persists_note_positions() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let path = dir.path().join("informdock.sqlite");
+
+        {
+            let connection = Connection::open(&path).expect("open");
+            connection.execute_batch(MIGRATIONS[0]).expect("v1");
+            connection.execute_batch(MIGRATIONS[1]).expect("v2");
+            connection
+                .pragma_update(None, "user_version", 2_i64)
+                .expect("set v2");
+            connection
+                .execute(
+                    "INSERT INTO notes (id, title, heading, done, created_at, marker_id, archived) VALUES ('1', 'legado', NULL, 0, 1, NULL, 0)",
+                    [],
+                )
+                .expect("insert");
+        }
+
+        let mut connection = Connection::open(&path).expect("reopen");
+        migrate(&connection, Some(&path)).expect("migrate to v3");
+        write_snapshot(
+            &mut connection,
+            &StorageSnapshot {
+                notes: vec![
+                    StoredNote {
+                        id: "a".into(),
+                        title: "primeira".into(),
+                        heading: None,
+                        done: false,
+                        created_at: 1,
+                        marker_id: None,
+                        archived: false,
+                        position: Some(1),
+                    },
+                    StoredNote {
+                        id: "b".into(),
+                        title: "segunda".into(),
+                        heading: None,
+                        done: false,
+                        created_at: 2,
+                        marker_id: None,
+                        archived: false,
+                        position: Some(0),
+                    },
+                ],
+                markers: vec![],
+            },
+        )
+        .expect("write snapshot");
+
+        let mut stmt = connection
+            .prepare("SELECT id FROM notes ORDER BY COALESCE(position, 9223372036854775807) ASC, created_at DESC")
+            .expect("prepare");
+        let ids: Vec<String> = stmt
+            .query_map([], |row| row.get(0))
+            .expect("query")
+            .map(|r| r.expect("row"))
+            .collect();
+        assert_eq!(ids, vec!["b", "a"]);
     }
 }

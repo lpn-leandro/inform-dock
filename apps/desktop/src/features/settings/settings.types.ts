@@ -9,7 +9,7 @@ export type Theme = "editorial" | "glass";
 
 export type ShortcutChoice = "ctrl_space" | "ctrl_shift_space" | "ctrl_alt_space" | "disabled";
 
-export type SettingsTab = "general" | "notes" | "modules";
+export type SettingsTab = "general" | "notes" | "giveaways" | "modules";
 
 /** "cursor" | "primary" | "rightmost" | "leftmost" | índice do monitor */
 export type MonitorChoice = string | number;

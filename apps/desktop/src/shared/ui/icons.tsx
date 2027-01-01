@@ -306,6 +306,34 @@ export function ChevronDownIcon({ size = 15, className }: IconProps) {
   );
 }
 
+export function ChevronUpIcon({ size = 15, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M18 15l-6-6-6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function GripVerticalIcon({ size = 14, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <circle cx="9" cy="6" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="6" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="12" r="1.4" fill="currentColor" />
+      <circle cx="9" cy="18" r="1.4" fill="currentColor" />
+      <circle cx="15" cy="18" r="1.4" fill="currentColor" />
+    </Svg>
+  );
+}
+
 export function DesktopIcon({ size = 15, className }: IconProps) {
   return (
     <Svg size={size} className={className}>
@@ -371,14 +399,62 @@ export function TimerIcon({ size = 16, className }: IconProps) {
   );
 }
 
-export function CloudIcon({ size = 16, className }: IconProps) {
+export function BellIcon({ size = 16, className }: IconProps) {
   return (
     <Svg size={size} className={className}>
       <path
-        d="M7 18h10a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.3 8.5 3.5 3.5 0 0 0 7 18z"
+        d="M6.5 16.5h11l-1.3-2.2V10a4.2 4.2 0 1 0-8.4 0v4.3l-1.3 2.2zM10 19.2a2.2 2.2 0 0 0 4 0"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function ActivityIcon({ size = 16, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M3.5 12h3.5l2.2-6 3.6 12 2.4-6h5.3"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
+export function MusicIcon({ size = 16, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M9 17.5V6.5l10-2v11"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="6.5" cy="17.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+      <circle cx="16.5" cy="15.5" r="2.5" fill="none" stroke="currentColor" strokeWidth="1.6" />
+    </Svg>
+  );
+}
+
+export function WrenchIcon({ size = 16, className }: IconProps) {
+  return (
+    <Svg size={size} className={className}>
+      <path
+        d="M14.7 6.3a4 4 0 0 0-5.4 5.4l-5 5a1.6 1.6 0 1 0 2.3 2.3l5-5a4 4 0 0 0 5.4-5.4l-2.1 2.1-2.3-2.3 2.1-2.1z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
         strokeLinejoin="round"
       />
     </Svg>

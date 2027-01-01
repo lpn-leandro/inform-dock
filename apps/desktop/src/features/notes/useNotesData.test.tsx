@@ -229,4 +229,41 @@ describe("useNotesData", () => {
     expect(saveMock).toHaveBeenCalledTimes(1);
     expect(saveMock.mock.calls[0][0][0].title).toBe("Nota urgente");
   });
+
+  it("reordena notas, mantém nova nota no topo e persiste posições", async () => {
+    loadMock.mockResolvedValue(
+      snapshot({
+        notes: [
+          { id: "n1", title: "Primeira", done: false, createdAt: 3 },
+          { id: "n2", title: "Segunda", done: false, createdAt: 2 },
+          { id: "n3", title: "Terceira", done: false, createdAt: 1 },
+        ],
+      }),
+    );
+
+    const { result } = renderHook(() => useNotesData());
+    await waitFor(() => expect(result.current.hydrated).toBe(true));
+
+    saveMock.mockClear();
+    act(() => result.current.moveNote("n3", "n1"));
+    expect(result.current.tasks.map((task) => [task.id, task.position])).toEqual([
+      ["n3", 0],
+      ["n1", 1],
+      ["n2", 2],
+    ]);
+
+    act(() => result.current.addNote("Nova no topo"));
+    expect(result.current.tasks.map((task) => [task.title, task.position])).toEqual([
+      ["Nova no topo", 0],
+      ["Terceira", 1],
+      ["Primeira", 2],
+      ["Segunda", 3],
+    ]);
+
+    await act(async () => {
+      await result.current.flush();
+    });
+    expect(saveMock).toHaveBeenCalledTimes(1);
+    expect(saveMock.mock.calls[0][0].map((task) => task.position)).toEqual([0, 1, 2, 3]);
+  });
 });
